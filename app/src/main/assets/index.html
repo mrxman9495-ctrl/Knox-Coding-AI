@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>KNOX CODE AI — Hacker Coding Assistant</title>
+<title>KNOX STAR — Hacker Coding Assistant</title>
 <style>
 :root{
   --bg:#020604; --panel:#04100a; --panel2:#06170e; --line:#123d27;
@@ -196,7 +196,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
   <header class="topbar">
     <div class="logo">
       <div class="logo-mark">&lt;/&gt;</div>
-      <div><h1>KNOX CODE AI</h1><small>PERSONAL CODING ASSISTANT</small></div>
+      <div><h1>KNOX STAR</h1><small>PERSONAL CODING ASSISTANT</small></div>
     </div>
     <div class="status"><span class="dot"></span> SYSTEM ONLINE</div>
     <div class="top-actions">
@@ -316,7 +316,7 @@ import android.os.Bundle;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
-// KNOX CODE AI — main screen
+// KNOX STAR — main screen
 public class MainActivity extends AppCompatActivity {
 
     private TextView statusText;
@@ -335,7 +335,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void startAssistant() {
         if (aiOnline) {
-            System.out.println("KNOX CODE AI started");
+            System.out.println("KNOX STAR started");
         }
     }
 }`},
@@ -344,12 +344,12 @@ public class MainActivity extends AppCompatActivity {
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <title>KNOX CODE AI</title>
+  <title>KNOX STAR</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="terminal">
-    <h1>&gt; KNOX CODE AI_</h1>
+    <h1>&gt; KNOX STAR_</h1>
     <p>Tomar personal coding assistant</p>
     <button id="runBtn">RUN CODE</button>
   </div>
@@ -381,9 +381,9 @@ button:hover {
   color: #02120a;
 }`},
  "app.js":{tag:"js",path:"app / src / main / assets",code:
-`// KNOX CODE AI — brain (demo)
+`// KNOX STAR — brain (demo)
 const assistant = {
-  name: "KNOX CODE AI",
+  name: "KNOX STAR",
   online: true,
 
   reply(prompt) {
@@ -398,7 +398,7 @@ document.getElementById("runBtn")
     console.log(assistant.reply("ui banaw"));
   });`},
  "README.md":{tag:"",path:"project root",code:
-`# KNOX CODE AI
+`# KNOX STAR
 
 Tomar personal coding AI assistant.
 
@@ -412,7 +412,7 @@ Tomar personal coding AI assistant.
 UI demo — real AI pore connect hobe.`}
 };
 const TREE = [
- {folder:"▾ knox-code-ai",items:[
+ {folder:"▾ knox-star",items:[
    {folder:"▾ app/src/main",items:[
      {file:"MainActivity.java"},
      {folder:"▾ assets",items:[
@@ -482,7 +482,7 @@ function termLine(html){
   termEl.appendChild(d);termEl.scrollTop=termEl.scrollHeight;
 }
 function promptLine(cmd){
-  termLine('<span class="prompt-line"><span>knox@codeai:~$</span> '+esc(cmd)+'</span>');
+  termLine('<span class="prompt-line"><span>knox@star:~$</span> '+esc(cmd)+'</span>');
 }
 function clearTerm(){termEl.innerHTML="";promptLine("clear");}
 let running=false;
@@ -493,7 +493,7 @@ function runCode(){
     '<span class="dim">[1/3]</span> Compiling '+currentFile+' ...',
     '<span class="dim">[2/3]</span> Checking errors ... <span class="ok">0 errors</span>',
     '<span class="dim">[3/3]</span> Launching ...',
-    '<span class="ok">✓ KNOX CODE AI started — AI ONLINE</span>',
+    '<span class="ok">✓ KNOX STAR started — AI ONLINE</span>',
     '<span class="dim">Process finished in 0.42s</span>'
   ];
   steps.forEach((s,i)=>setTimeout(()=>{
@@ -508,7 +508,7 @@ function buildApk(){
     '<span class="dim">> Task :app:compileDebugJava</span>',
     '<span class="dim">> Task :app:packageDebug</span>',
     '<span class="warn">⚠ Terminal preview — APK build phone theke hobe na</span>',
-    '<span class="ok">✓ UI demo ready: knox-code-ai-v1.0.apk (preview)</span>'
+    '<span class="ok">✓ UI demo ready: knox-star-v1.0.apk (preview)</span>'
   ];
   steps.forEach((s,i)=>setTimeout(()=>{
     termLine(s);
@@ -547,7 +547,7 @@ async function callAI(prompt){
   const key=localStorage.getItem("knox_key")||"";
   const model=getModel();
   if(provider==="demo"||!key) return aiReply(prompt)+"<br><span style='color:var(--amber)'>Real AI chaile Settings-e nijer API key bosao.</span>";
-  const sys="You are KNOX CODE AI, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"");
+  const sys="You are KNOX STAR, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"");
   let r,j;
   if(provider==="gemini"){
     r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}]}]})});
@@ -567,9 +567,9 @@ async function sendChat(text){
   if(!val)return;
   inp.value="";
   addMsg("YOU",esc(val),"user-msg");
-  const t=addMsg("KNOX CODE AI",'<span class="typing"><i></i><i></i><i></i></span>',"ai-msg");
-  try{ t.innerHTML='<div class="who">KNOX CODE AI</div>'+await callAI(val); }
-  catch(e){ t.innerHTML='<div class="who">KNOX CODE AI</div><span style="color:var(--red)">Error: '+esc(e.message)+'</span><br>Settings-e provider/model/key check koro.'; }
+  const t=addMsg("KNOX STAR",'<span class="typing"><i></i><i></i><i></i></span>',"ai-msg");
+  try{ t.innerHTML='<div class="who">KNOX STAR</div>'+await callAI(val); }
+  catch(e){ t.innerHTML='<div class="who">KNOX STAR</div><span style="color:var(--red)">Error: '+esc(e.message)+'</span><br>Settings-e provider/model/key check koro.'; }
   chatEl.scrollTop=chatEl.scrollHeight;
 }
 function quick(el){sendChat(el.textContent);}
@@ -642,7 +642,7 @@ function sizeMatrix(){
   drops=Array.from({length:cols},()=>Math.random()*40);
 }
 sizeMatrix();addEventListener("resize",sizeMatrix);
-const glyphs="01<>/{}[]#$KNOXCODEAI";
+const glyphs="01<>/{}[]#$KNOXSTAR";
 setInterval(()=>{
   ctx.fillStyle="rgba(2,6,4,.12)";ctx.fillRect(0,0,cv.width,cv.height);
   ctx.fillStyle="#00ff88";ctx.font="14px monospace";
@@ -655,11 +655,11 @@ setInterval(()=>{
 
 /* ============ BOOT ============ */
 renderAll();
-promptLine("knox-code-ai --start");
-termLine('<span class="ok">✓ KNOX CODE AI v1.3 — system online</span>');
+promptLine("knox-star --start");
+termLine('<span class="ok">✓ KNOX STAR v1.3 — system online</span>');
 termLine('<span class="dim">Type a prompt in AI chat, or press ▶ RUN</span>');
-addMsg("KNOX CODE AI",
-  "Hello Easin 🖤 Ami <b>KNOX CODE AI</b> — tomar personal coding assistant.<br>"+
+addMsg("KNOX STAR",
+  "Hello Easin 🖤 Ami <b>KNOX STAR</b> — tomar personal coding assistant.<br>"+
   "Left-e file tree, majhe code editor, niche terminal, ar ekhane ami.<br>"+
   "Bolo ki banaba — <code>UI banaw</code>, <code>bug fix</code>, ba <code>APK build</code>.",
   "ai-msg");
