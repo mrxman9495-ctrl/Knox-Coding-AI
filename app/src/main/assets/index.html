@@ -155,7 +155,9 @@ pre.code{padding:14px 16px;font-size:12.5px;line-height:1.65;flex:1;white-space:
 .modal-card{
   width:min(440px,100%);background:#04170e;border:1px solid var(--green2);border-radius:14px;
   padding:22px;box-shadow:0 0 50px rgba(0,255,136,.35);animation:rise .3s both;
+  max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
 }
+.modal-card input,.modal-card select{font-size:15px;padding:11px 12px}
 .modal-card h2{font-size:15px;letter-spacing:2.5px;color:#fff;margin-bottom:4px}
 .modal-card p{font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:16px}
 .field{margin-bottom:14px}
@@ -260,7 +262,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
     <span>⎇ <b>main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.0</b> · key stays on this phone</span>
+    <span><b>v1.2</b> · key stays on this phone</span>
   </footer>
 </div>
 
@@ -270,13 +272,19 @@ input[type=range]{width:100%;accent-color:var(--green)}
     <h2>⚙ AI SETTINGS</h2>
     <p>API key shudhu ei phone-e save thake. Chat ba code-e pathano hoy na.</p>
     <div class="note">⚠ API key kokhono chat-e pathaio na. Shudhu ei Settings box-ei bosabe.</div>
-    <div class="field"><label>MODEL</label>
+    <div class="field"><label>PROVIDER</label>
       <select id="modelSet">
         <option value="gemini">Gemini</option><option value="openai">OpenAI-compatible</option><option value="demo">Demo (no key)</option>
       </select>
     </div>
-    <div class="field"><label>API KEY (PLACEHOLDER)</label>
-      <input type="password" placeholder="sk-••••••••••••••••" autocomplete="off">
+    <div class="field"><label>MODEL NAME</label>
+      <input id="modelName" type="text" value="gemini-2.5-flash" placeholder="gemini-2.5-flash" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field"><label>API KEY</label>
+      <input id="apiKey" type="password" placeholder="Ekhaney API key bosao" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field"><label>BASE URL (OpenAI-compatible hole)</label>
+      <input id="baseUrl" type="text" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1" autocomplete="off" autocapitalize="none" spellcheck="false">
     </div>
     <div class="field"><label>CREATIVITY — <span id="tempVal">0.7</span></label>
       <input type="range" min="0" max="1" step="0.1" value="0.7"
@@ -568,6 +576,7 @@ function openSettings(){
   document.getElementById("baseUrl").value=localStorage.getItem("knox_base")||"https://api.openai.com/v1";
   document.getElementById("apiKey").value=localStorage.getItem("knox_key")||"";
   document.getElementById("settingsModal").classList.add("open");
+  setTimeout(()=>{const k=document.getElementById("apiKey");if(k)k.focus();},250);
 }
 function closeSettings(){document.getElementById("settingsModal").classList.remove("open");}
 function saveSettings(){
@@ -637,7 +646,7 @@ setInterval(()=>{
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-code-ai --start");
-termLine('<span class="ok">✓ KNOX CODE AI v1.0 — system online</span>');
+termLine('<span class="ok">✓ KNOX CODE AI v1.2 — system online</span>');
 termLine('<span class="dim">Type a prompt in AI chat, or press ▶ RUN</span>');
 addMsg("KNOX CODE AI",
   "Hello Easin 🖤 Ami <b>KNOX CODE AI</b> — tomar personal coding assistant.<br>"+
