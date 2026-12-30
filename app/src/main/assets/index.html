@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KNOX CODE AI — Hacker Coding Assistant</title>
+<style>
+:root{
+  --bg:#020604; --panel:#04100a; --panel2:#06170e; --line:#123d27;
+  --green:#00ff88; --green2:#00cc66; --cyan:#00e5ff; --amber:#ffb300;
+  --text:#d7ffe9; --muted:#6fae8c; --red:#ff4757;
+  --glow:0 0 18px rgba(0,255,136,.35);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:"JetBrains Mono","Fira Code",Consolas,Menlo,monospace;
+  overflow:hidden;
+}
+#matrix{position:fixed;inset:0;opacity:.14;pointer-events:none;z-index:0}
+.scan{position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.16) 3px 4px)}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:49;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.app{position:relative;z-index:2;height:100dvh;display:flex;flex-direction:column}
+
+/* ===== TOP BAR ===== */
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:10px 16px;
+  background:linear-gradient(180deg,#071a10,#04100a);
+  border-bottom:1px solid var(--line);box-shadow:var(--glow);flex-wrap:wrap;
+}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{
+  width:38px;height:38px;border:1.5px solid var(--green);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--green);font-weight:900;font-size:15px;
+  box-shadow:var(--glow),inset 0 0 12px rgba(0,255,136,.25);
+  animation:pulse 2.4s infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 10px rgba(0,255,136,.35)}50%{box-shadow:0 0 26px rgba(0,255,136,.75)}}
+.logo h1{font-size:17px;letter-spacing:3px;color:#fff;text-shadow:0 0 14px var(--green)}
+.logo small{display:block;font-size:9px;letter-spacing:2.5px;color:var(--muted)}
+.status{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--green);letter-spacing:1px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],input[type=password],textarea{
+  background:#02120a;color:var(--text);border:1px solid var(--line);
+  border-radius:7px;padding:8px 10px;font-family:inherit;font-size:12px;outline:none;
+}
+select:focus,input:focus,textarea:focus{border-color:var(--green);box-shadow:var(--glow)}
+.btn{
+  background:rgba(0,255,136,.08);color:var(--green);border:1px solid var(--green2);
+  border-radius:7px;padding:8px 14px;font-family:inherit;font-size:12px;font-weight:700;
+  letter-spacing:1px;cursor:pointer;transition:.18s;
+}
+.btn:hover{background:rgba(0,255,136,.2);box-shadow:var(--glow)}
+.btn:active{transform:scale(.96)}
+.btn.solid{background:var(--green);color:#02120a;box-shadow:var(--glow)}
+.btn.amber{color:var(--amber);border-color:var(--amber);background:rgba(255,179,0,.08)}
+
+/* ===== LAYOUT ===== */
+.main{flex:1;display:grid;grid-template-columns:242px 1fr 350px;min-height:0}
+.panel{background:rgba(4,16,10,.92);border-right:1px solid var(--line);min-height:0;display:flex;flex-direction:column}
+.panel-head{
+  padding:10px 14px;font-size:10px;letter-spacing:2.5px;color:var(--muted);
+  border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;
+}
+.panel-head b{color:var(--green)}
+
+/* file tree */
+.tree{padding:10px 8px;overflow:auto;font-size:12.5px;line-height:1.9;flex:1}
+.tree .folder{color:var(--cyan);cursor:pointer;white-space:nowrap}
+.tree .file{color:#b9e8cf;cursor:pointer;padding:1px 8px;border-radius:5px;white-space:nowrap;transition:.15s}
+.tree .file:hover{background:rgba(0,255,136,.1)}
+.tree .file.active{background:rgba(0,255,136,.16);color:#fff;box-shadow:inset 2px 0 0 var(--green)}
+.tree .indent{margin-left:16px;border-left:1px dashed #17452e;padding-left:8px}
+.tag{font-size:9px;padding:1px 5px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.tag.java{background:rgba(255,179,0,.18);color:var(--amber)}
+.tag.html{background:rgba(255,71,87,.18);color:#ff8a94}
+.tag.css{background:rgba(0,229,255,.15);color:var(--cyan)}
+.tag.js{background:rgba(255,235,59,.15);color:#ffee58}
+.sysbox{border-top:1px solid var(--line);padding:12px 14px;font-size:11px;color:var(--muted)}
+.meter{height:5px;background:#0a2417;border-radius:3px;margin:5px 0 10px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--green2),var(--green));box-shadow:var(--glow);transition:width 1s}
+.sysbox .row{display:flex;justify-content:space-between}
+
+/* editor */
+.editor-col{display:flex;flex-direction:column;min-width:0;min-height:0;background:rgba(2,10,6,.94)}
+.tabs{display:flex;background:#03130b;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{
+  padding:10px 16px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;
+  border-right:1px solid var(--line);border-top:2px solid transparent;transition:.15s;
+}
+.tab.active{color:#fff;background:#04170e;border-top-color:var(--green)}
+.breadcrumb{padding:7px 16px;font-size:11px;color:var(--muted);border-bottom:1px solid #0b2a1a}
+.breadcrumb b{color:var(--cyan);font-weight:600}
+.code-wrap{flex:1;overflow:auto;display:flex;min-height:0}
+.lines{
+  padding:14px 10px;text-align:right;color:#2f6b4a;font-size:12.5px;line-height:1.65;
+  border-right:1px solid #0b2a1a;user-select:none;min-width:44px;background:rgba(0,0,0,.25);
+}
+pre.code{padding:14px 16px;font-size:12.5px;line-height:1.65;flex:1;white-space:pre;color:#d7ffe9}
+.kw{color:#ff7edb}.str{color:#ffe082}.com{color:#4c7a5f;font-style:italic}
+.num{color:#82aaff}.fn{color:var(--cyan)}.cls{color:var(--amber)}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--green);vertical-align:-2px;animation:blink 1s infinite;box-shadow:var(--glow)}
+
+/* terminal */
+.terminal{border-top:1px solid var(--line);background:#010a05;height:172px;display:flex;flex-direction:column;flex:none}
+.term-head{display:flex;align-items:center;gap:16px;padding:7px 14px;border-bottom:1px solid #0b2a1a;font-size:10px;letter-spacing:2px;color:var(--muted)}
+.term-head b{color:var(--green)}
+.term-head .sp{flex:1}
+.term-body{flex:1;overflow:auto;padding:10px 14px;font-size:12px;line-height:1.75;color:#9fe8c0}
+.term-body .ok{color:var(--green)} .term-body .warn{color:var(--amber)} .term-body .err{color:var(--red)}
+.term-body .dim{color:#4c7a5f}
+.prompt-line{color:#fff}
+.prompt-line span{color:var(--green);font-weight:700}
+
+/* AI chat */
+.ai{border-right:none;border-left:1px solid var(--line)}
+.chat{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.msg{max-width:92%;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.65;animation:rise .35s both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg.ai-msg{background:rgba(0,255,136,.07);border:1px solid var(--line);border-left:3px solid var(--green);align-self:flex-start}
+.msg.user-msg{background:rgba(0,229,255,.09);border:1px solid #0e3a44;border-right:3px solid var(--cyan);align-self:flex-end}
+.msg .who{font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:4px}
+.msg.ai-msg .who{color:var(--green)} .msg.user-msg .who{color:var(--cyan)}
+.msg code{background:#000;padding:1px 5px;border-radius:4px;color:var(--amber);font-size:11.5px}
+.typing{display:inline-flex;gap:4px;padding:4px 2px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+.chips{display:flex;gap:7px;flex-wrap:wrap;padding:10px 14px 0}
+.chip{
+  font-size:11px;padding:6px 11px;border-radius:20px;cursor:pointer;transition:.15s;
+  border:1px solid var(--line);color:#b9e8cf;background:rgba(0,255,136,.05);
+}
+.chip:hover{border-color:var(--green);color:#fff;box-shadow:var(--glow)}
+.chat-input{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.chat-input input{flex:1;min-width:0}
+.chat-input input::placeholder{color:#3f7a5c}
+
+/* status bar */
+.statusbar{
+  display:flex;gap:18px;align-items:center;padding:6px 16px;font-size:11px;
+  background:linear-gradient(90deg,#06351f,#04170e);border-top:1px solid var(--line);
+  color:#b9e8cf;flex-wrap:wrap;
+}
+.statusbar b{color:var(--green)}
+
+/* settings modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:80;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.modal-card{
+  width:min(440px,100%);background:#04170e;border:1px solid var(--green2);border-radius:14px;
+  padding:22px;box-shadow:0 0 50px rgba(0,255,136,.35);animation:rise .3s both;
+}
+.modal-card h2{font-size:15px;letter-spacing:2.5px;color:#fff;margin-bottom:4px}
+.modal-card p{font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:6px}
+.field select,.field input{width:100%}
+input[type=range]{width:100%;accent-color:var(--green)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.note{font-size:10.5px;color:var(--amber);border:1px dashed rgba(255,179,0,.5);border-radius:8px;padding:9px 11px;line-height:1.6;margin-bottom:14px}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:52px;transform:translate(-50%,20px);z-index:90;
+  background:#04170e;border:1px solid var(--green);color:#fff;font-size:12px;
+  padding:10px 18px;border-radius:9px;box-shadow:var(--glow);opacity:0;pointer-events:none;transition:.3s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:980px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100dvh}
+  .main{grid-template-columns:1fr}
+  .panel{border-right:none;border-bottom:1px solid var(--line)}
+  .tree{max-height:190px}
+  .code-wrap{max-height:340px}
+  .ai{border-left:none;min-height:480px}
+  .logo h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<div class="vignette"></div><div class="scan"></div>
+
+<div class="app">
+  <!-- TOP -->
+  <header class="topbar">
+    <div class="logo">
+      <div class="logo-mark">&lt;/&gt;</div>
+      <div><h1>KNOX CODE AI</h1><small>PERSONAL CODING ASSISTANT</small></div>
+    </div>
+    <div class="status"><span class="dot"></span> SYSTEM ONLINE</div>
+    <div class="top-actions">
+      <select id="modelTop" aria-label="Model">
+        <option value="gemini">Gemini</option><option value="openai">OpenAI-compatible</option><option value="demo">Demo (no key)</option>
+      </select>
+      <button class="btn" onclick="openSettings()">⚙ SETTINGS</button>
+      <button class="btn solid" onclick="runCode()">▶ RUN</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- FILE TREE -->
+    <aside class="panel">
+      <div class="panel-head"><span>EXPLORER</span><b>WORKSPACE</b></div>
+      <div class="tree" id="tree"></div>
+      <div class="sysbox">
+        <div class="row"><span>CPU</span><span id="cpuVal">23%</span></div>
+        <div class="meter"><i id="cpuBar" style="width:23%"></i></div>
+        <div class="row"><span>RAM</span><span id="ramVal">41%</span></div>
+        <div class="meter"><i id="ramBar" style="width:41%"></i></div>
+        <div class="row"><span>BRANCH</span><span style="color:var(--cyan)">main*</span></div>
+      </div>
+    </aside>
+
+    <!-- EDITOR + TERMINAL -->
+    <section class="editor-col">
+      <div class="tabs" id="tabs"></div>
+      <div class="breadcrumb" id="crumb"></div>
+      <div class="code-wrap">
+        <div class="lines" id="lineNums"></div>
+        <pre class="code" id="codeView"></pre>
+      </div>
+      <div class="terminal">
+        <div class="term-head">
+          <b>TERMINAL</b><span>OUTPUT</span><span>PROBLEMS <span style="color:var(--green)">0</span></span>
+          <span class="sp"></span>
+          <button class="btn" style="padding:4px 10px;font-size:10px" onclick="clearTerm()">CLEAR</button>
+          <button class="btn amber" style="padding:4px 10px;font-size:10px" onclick="buildApk()">BUILD APK</button>
+        </div>
+        <div class="term-body" id="term"></div>
+      </div>
+    </section>
+
+    <!-- AI CHAT -->
+    <aside class="panel ai">
+      <div class="panel-head"><span>AI ASSISTANT</span><b id="aiModel">Gemini</b></div>
+      <div class="chat" id="chat"></div>
+      <div class="chips">
+        <span class="chip" onclick="quick(this)">Bug fix koro</span>
+        <span class="chip" onclick="quick(this)">UI banaw</span>
+        <span class="chip" onclick="quick(this)">APK build koro</span>
+        <span class="chip" onclick="quick(this)">Code explain koro</span>
+      </div>
+      <div class="chat-input">
+        <input id="chatIn" type="text" placeholder="> Ask AI to code... (Bangla / English)" autocomplete="off">
+        <button class="btn solid" onclick="sendChat()">SEND</button>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar">
+    <span>⎇ <b>main</b></span><span>✓ <b>0 errors</b></span>
+    <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
+    <span style="margin-left:auto" id="clock"></span>
+    <span><b>v1.0</b> · key stays on this phone</span>
+  </footer>
+</div>
+
+<!-- SETTINGS -->
+<div class="modal" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal-card">
+    <h2>⚙ AI SETTINGS</h2>
+    <p>API key shudhu ei phone-e save thake. Chat ba code-e pathano hoy na.</p>
+    <div class="note">⚠ API key kokhono chat-e pathaio na. Shudhu ei Settings box-ei bosabe.</div>
+    <div class="field"><label>MODEL</label>
+      <select id="modelSet">
+        <option value="gemini">Gemini</option><option value="openai">OpenAI-compatible</option><option value="demo">Demo (no key)</option>
+      </select>
+    </div>
+    <div class="field"><label>API KEY (PLACEHOLDER)</label>
+      <input type="password" placeholder="sk-••••••••••••••••" autocomplete="off">
+    </div>
+    <div class="field"><label>CREATIVITY — <span id="tempVal">0.7</span></label>
+      <input type="range" min="0" max="1" step="0.1" value="0.7"
+        oninput="document.getElementById('tempVal').textContent=this.value">
+    </div>
+    <div class="field"><label>ACCENT COLOR</label>
+      <select id="accentSel" onchange="setAccent(this.value)">
+        <option value="green">Hacker Green</option>
+        <option value="cyan">Cyber Cyan</option>
+        <option value="amber">Amber Orange</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeSettings()">CANCEL</button>
+      <button class="btn solid" onclick="saveSettings()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA ============ */
+const FILES = {
+ "MainActivity.java":{tag:"java",path:"app / src / main / java",code:
+`package com.knox.codeai;
+
+import android.os.Bundle;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+
+// KNOX CODE AI — main screen
+public class MainActivity extends AppCompatActivity {
+
+    private TextView statusText;
+    private boolean aiOnline = true;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        statusText = findViewById(R.id.statusText);
+        statusText.setText("AI ONLINE — ready to code");
+
+        startAssistant();
+    }
+
+    private void startAssistant() {
+        if (aiOnline) {
+            System.out.println("KNOX CODE AI started");
+        }
+    }
+}`},
+ "index.html":{tag:"html",path:"app / src / main / assets",code:
+`<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <title>KNOX CODE AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="terminal">
+    <h1>&gt; KNOX CODE AI_</h1>
+    <p>Tomar personal coding assistant</p>
+    <button id="runBtn">RUN CODE</button>
+  </div>
+  <script src="app.js"><\/script>
+</body>
+</html>`},
+ "style.css":{tag:"css",path:"app / src / main / assets",code:
+`/* Hacker theme */
+:root {
+  --green: #00ff88;
+  --bg: #020604;
+}
+
+body {
+  background: var(--bg);
+  color: var(--green);
+  font-family: monospace;
+}
+
+.terminal {
+  border: 1px solid var(--green);
+  box-shadow: 0 0 24px rgba(0, 255, 136, .4);
+  padding: 24px;
+  border-radius: 12px;
+}
+
+button:hover {
+  background: var(--green);
+  color: #02120a;
+}`},
+ "app.js":{tag:"js",path:"app / src / main / assets",code:
+`// KNOX CODE AI — brain (demo)
+const assistant = {
+  name: "KNOX CODE AI",
+  online: true,
+
+  reply(prompt) {
+    if (prompt.includes("bug")) return "Bug khujtesi...";
+    if (prompt.includes("ui"))  return "UI banaitesi...";
+    return "Bujhsi, code likhtesi...";
+  }
+};
+
+document.getElementById("runBtn")
+  .addEventListener("click", () => {
+    console.log(assistant.reply("ui banaw"));
+  });`},
+ "README.md":{tag:"",path:"project root",code:
+`# KNOX CODE AI
+
+Tomar personal coding AI assistant.
+
+## Features
+- Terminal chat
+- Code editor + file tree
+- Run output panel
+- Model / API key settings
+
+## Status
+UI demo — real AI pore connect hobe.`}
+};
+const TREE = [
+ {folder:"▾ knox-code-ai",items:[
+   {folder:"▾ app/src/main",items:[
+     {file:"MainActivity.java"},
+     {folder:"▾ assets",items:[
+       {file:"index.html"},{file:"style.css"},{file:"app.js"}
+     ]}
+   ]},
+   {file:"README.md"}
+ ]}
+];
+let currentFile = "MainActivity.java";
+const openTabs = ["MainActivity.java","index.html","style.css"];
+
+/* ============ RENDER ============ */
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function highlight(code){
+  return esc(code).replace(
+    /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|(&quot;[^&]*?&quot;|"[^"\n]*"|'[^'\n]*')|\b(package|import|public|private|protected|class|extends|void|boolean|int|new|return|if|else|const|let|var|function|document)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_]\w*)(?=\s*\()/g,
+    (m,com,str,kw,num,fn)=>{
+      if(com) return '<span class="com">'+com+'</span>';
+      if(str) return '<span class="str">'+str+'</span>';
+      if(kw)  return '<span class="kw">'+kw+'</span>';
+      if(num) return '<span class="num">'+num+'</span>';
+      if(fn)  return '<span class="fn">'+fn+'</span>';
+      return m;
+    });
+}
+function renderTree(nodes,depth){
+  let h="";
+  for(const n of nodes){
+    if(n.folder){
+      h+='<div class="folder" style="margin-left:'+(depth*14)+'px">'+n.folder+'</div>';
+      h+=renderTree(n.items,depth+1);
+    }else{
+      const f=FILES[n.file];
+      h+='<div class="file'+(n.file===currentFile?" active":"")+'" style="margin-left:'+(depth*14+6)+
+         'px" onclick="openFile(\''+n.file+'\')">▸ '+n.file+
+         (f.tag?'<span class="tag '+f.tag+'">'+f.tag.toUpperCase()+'</span>':'')+'</div>';
+    }
+  }
+  return h;
+}
+function renderAll(){
+  document.getElementById("tree").innerHTML = renderTree(TREE,0);
+  document.getElementById("tabs").innerHTML = openTabs.map(t=>
+    '<div class="tab'+(t===currentFile?" active":"")+'" onclick="openFile(\''+t+'\')">'+t+'</div>').join("");
+  const f = FILES[currentFile];
+  document.getElementById("crumb").innerHTML =
+    esc(f.path).replace(/\//g," › ")+' › <b>'+currentFile+'</b>';
+  const code = f.code;
+  document.getElementById("lineNums").innerHTML =
+    code.split("\n").map((_,i)=>i+1).join("<br>");
+  document.getElementById("codeView").innerHTML =
+    highlight(code)+'\n<span class="cursor"></span>';
+  document.getElementById("sbFile").textContent = currentFile;
+}
+function openFile(name){
+  currentFile=name;
+  if(!openTabs.includes(name)) openTabs.push(name);
+  renderAll();
+  termLine('<span class="dim">opened</span> '+name);
+}
+
+/* ============ TERMINAL ============ */
+const termEl=document.getElementById("term");
+function termLine(html){
+  const d=document.createElement("div");d.innerHTML=html;
+  termEl.appendChild(d);termEl.scrollTop=termEl.scrollHeight;
+}
+function promptLine(cmd){
+  termLine('<span class="prompt-line"><span>knox@codeai:~$</span> '+esc(cmd)+'</span>');
+}
+function clearTerm(){termEl.innerHTML="";promptLine("clear");}
+let running=false;
+function runCode(){
+  if(running)return;running=true;
+  promptLine("run "+currentFile);
+  const steps=[
+    '<span class="dim">[1/3]</span> Compiling '+currentFile+' ...',
+    '<span class="dim">[2/3]</span> Checking errors ... <span class="ok">0 errors</span>',
+    '<span class="dim">[3/3]</span> Launching ...',
+    '<span class="ok">✓ KNOX CODE AI started — AI ONLINE</span>',
+    '<span class="dim">Process finished in 0.42s</span>'
+  ];
+  steps.forEach((s,i)=>setTimeout(()=>{
+    termLine(s);
+    if(i===steps.length-1){running=false;toast("✓ Run complete — 0 errors");}
+  },350*(i+1)));
+}
+function buildApk(){
+  if(running)return;running=true;
+  promptLine("./gradlew assembleDebug");
+  const steps=[
+    '<span class="dim">> Task :app:compileDebugJava</span>',
+    '<span class="dim">> Task :app:packageDebug</span>',
+    '<span class="warn">⚠ Terminal preview — APK build phone theke hobe na</span>',
+    '<span class="ok">✓ UI demo ready: knox-code-ai-v1.0.apk (preview)</span>'
+  ];
+  steps.forEach((s,i)=>setTimeout(()=>{
+    termLine(s);
+    if(i===steps.length-1){running=false;toast("APK demo build ready");}
+  },450*(i+1)));
+}
+
+/* ============ CHAT ============ */
+const chatEl=document.getElementById("chat");
+function addMsg(who,text,cls){
+  const d=document.createElement("div");
+  d.className="msg "+cls;
+  d.innerHTML='<div class="who">'+who+'</div>'+text;
+  chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;
+  return d;
+}
+function aiReply(prompt){
+  const p=prompt.toLowerCase();
+  if(p.includes("bug")) return "Bug khujlam 🖤 <code>"+currentFile+"</code> check kore 0 error paisi. Kon jaygay problem hocche screenshot dile exact fix kore dibo.";
+  if(p.includes("ui")) return "UI banaitesi — hacker layout ready: file tree, editor, terminal, chat. Color ba layout change chaile bolo, sathe sathe bodle dibo.";
+  if(p.includes("apk")||p.includes("build")) return "APK build start korlam — terminal-e output dekho. Demo mode-e preview build hobe, real build pore connect hobe.";
+  if(p.includes("explain")||p.includes("bujhao")) return "<code>"+currentFile+"</code> holo main file. Ekhane screen start hoy, AI status dekhay, ar <code>startAssistant()</code> diye assistant chalu hoy.";
+  if(p.includes("hello")||p.includes("hi")||p.includes("salam")) return "Hello Easin 🖤 Ami tomar coding AI. Ki banaba bolo — app, UI, bug fix, jekono code.";
+  return "Bujhsi 🖤 <code>"+esc(prompt.slice(0,60))+"</code> niye kaj start korlam. Code editor-e likhe terminal-e run kore dekhacchi — eita demo reply, real AI key connect hole asol code likhbo.";
+}
+async function callAI(prompt){
+  const provider=localStorage.getItem("knox_provider")||"gemini";
+  const key=localStorage.getItem("knox_key")||"";
+  const model=localStorage.getItem("knox_model")||"gemini-2.5-flash";
+  if(provider==="demo"||!key) return aiReply(prompt)+"<br><span style='color:var(--amber)'>Real AI chaile Settings-e nijer API key bosao.</span>";
+  const sys="You are KNOX CODE AI, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"");
+  let r,j;
+  if(provider==="gemini"){
+    r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}]}]})});
+    j=await r.json();
+    if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+    return esc(j.candidates[0].content.parts.map(x=>x.text||"").join("")).replace(/\n/g,"<br>");
+  }
+  const base=(localStorage.getItem("knox_base")||"https://api.openai.com/v1").replace(/\/$/,"");
+  r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:prompt}]})});
+  j=await r.json();
+  if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  return esc(j.choices[0].message.content).replace(/\n/g,"<br>");
+}
+async function sendChat(text){
+  const inp=document.getElementById("chatIn");
+  const val=(text||inp.value).trim();
+  if(!val)return;
+  inp.value="";
+  addMsg("YOU",esc(val),"user-msg");
+  const t=addMsg("KNOX CODE AI",'<span class="typing"><i></i><i></i><i></i></span>',"ai-msg");
+  try{ t.innerHTML='<div class="who">KNOX CODE AI</div>'+await callAI(val); }
+  catch(e){ t.innerHTML='<div class="who">KNOX CODE AI</div><span style="color:var(--red)">Error: '+esc(e.message)+'</span><br>Settings-e provider/model/key check koro.'; }
+  chatEl.scrollTop=chatEl.scrollHeight;
+}
+function quick(el){sendChat(el.textContent);}
+document.getElementById("chatIn").addEventListener("keydown",e=>{
+  if(e.key==="Enter")sendChat();
+});
+
+/* ============ SETTINGS ============ */
+function openSettings(){
+  document.getElementById("modelSet").value=localStorage.getItem("knox_provider")||"gemini";
+  document.getElementById("modelName").value=localStorage.getItem("knox_model")||"gemini-2.5-flash";
+  document.getElementById("baseUrl").value=localStorage.getItem("knox_base")||"https://api.openai.com/v1";
+  document.getElementById("apiKey").value=localStorage.getItem("knox_key")||"";
+  document.getElementById("settingsModal").classList.add("open");
+}
+function closeSettings(){document.getElementById("settingsModal").classList.remove("open");}
+function saveSettings(){
+  const m=document.getElementById("modelSet").value;
+  localStorage.setItem("knox_provider",m);
+  localStorage.setItem("knox_model",document.getElementById("modelName").value.trim());
+  localStorage.setItem("knox_base",document.getElementById("baseUrl").value.trim());
+  localStorage.setItem("knox_key",document.getElementById("apiKey").value.trim());
+  document.getElementById("modelTop").value=m;
+  document.getElementById("aiModel").textContent=m;
+  closeSettings();toast("✓ Settings saved on phone");
+  termLine('<span class="ok">✓ provider set:</span> '+esc(m));
+}
+document.getElementById("modelTop").addEventListener("change",e=>{
+  localStorage.setItem("knox_provider",e.target.value);
+  document.getElementById("aiModel").textContent=e.target.value;
+});
+(function(){const p=localStorage.getItem("knox_provider")||"gemini";document.getElementById("modelTop").value=p;document.getElementById("aiModel").textContent=p;})();
+function setAccent(v){
+  const map={green:["#00ff88","#00cc66"],cyan:["#00e5ff","#00b8d4"],amber:["#ffb300","#ff8f00"]};
+  document.documentElement.style.setProperty("--green",map[v][0]);
+  document.documentElement.style.setProperty("--green2",map[v][1]);
+}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
+}
+
+/* ============ CLOCK + METERS ============ */
+function tickClock(){
+  const d=new Date();
+  document.getElementById("clock").textContent=
+    d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+setInterval(tickClock,1000);tickClock();
+setInterval(()=>{
+  const cpu=18+Math.floor(Math.random()*38), ram=36+Math.floor(Math.random()*22);
+  document.getElementById("cpuVal").textContent=cpu+"%";
+  document.getElementById("cpuBar").style.width=cpu+"%";
+  document.getElementById("ramVal").textContent=ram+"%";
+  document.getElementById("ramBar").style.width=ram+"%";
+},2200);
+
+/* ============ MATRIX RAIN ============ */
+const cv=document.getElementById("matrix"),ctx=cv.getContext("2d");
+let cols,drops;
+function sizeMatrix(){
+  cv.width=innerWidth;cv.height=innerHeight;
+  cols=Math.floor(cv.width/16);
+  drops=Array.from({length:cols},()=>Math.random()*40);
+}
+sizeMatrix();addEventListener("resize",sizeMatrix);
+const glyphs="01<>/{}[]#$KNOXCODEAI";
+setInterval(()=>{
+  ctx.fillStyle="rgba(2,6,4,.12)";ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#00ff88";ctx.font="14px monospace";
+  for(let i=0;i<cols;i++){
+    ctx.fillText(glyphs[Math.floor(Math.random()*glyphs.length)],i*16,drops[i]*16);
+    if(drops[i]*16>cv.height&&Math.random()>.976)drops[i]=0;
+    drops[i]++;
+  }
+},66);
+
+/* ============ BOOT ============ */
+renderAll();
+promptLine("knox-code-ai --start");
+termLine('<span class="ok">✓ KNOX CODE AI v1.0 — system online</span>');
+termLine('<span class="dim">Type a prompt in AI chat, or press ▶ RUN</span>');
+addMsg("KNOX CODE AI",
+  "Hello Easin 🖤 Ami <b>KNOX CODE AI</b> — tomar personal coding assistant.<br>"+
+  "Left-e file tree, majhe code editor, niche terminal, ar ekhane ami.<br>"+
+  "Bolo ki banaba — <code>UI banaw</code>, <code>bug fix</code>, ba <code>APK build</code>.",
+  "ai-msg");
+</script>
+</body>
+</html>
