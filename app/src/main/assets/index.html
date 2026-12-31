@@ -271,6 +271,7 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
         <span class="chip" onclick="pickPic()">📷 Pic diye UI banaw</span>
         <span class="chip" onclick="pickVideo()">🎬 Video diye UI banaw</span>
         <span class="chip" onclick="animPrompt()">🎞 Animation video banaw</span>
+        <span class="chip" onclick="longAnimPrompt()">🎞 6-7 min animation banaw</span>
         <span class="chip" onclick="threePrompt()">🧊 3D scene banaw</span>
         <span class="chip" onclick="playAnimation()">▶ Animation play / export</span>
       </div>
@@ -304,7 +305,12 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
     <p>AI-er banano animation / 3D scene ekhane play hobe. Record dile WebM video export hobe.</p>
     <iframe id="animFrame" style="width:100%;height:52vh;background:#000;border:1px solid var(--border);border-radius:10px"></iframe>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-      <button class="btn solid" onclick="recordWebm()">⏺ RECORD 5s WEBM</button>
+      <select id="recDur" style="background:#000;color:var(--green);border:1px solid var(--border);border-radius:8px;padding:7px">
+        <option value="5">5 sec</option><option value="30">30 sec</option><option value="60">1 min</option>
+        <option value="360">6 min</option><option value="420">7 min</option>
+      </select>
+      <button class="btn solid" id="recBtn" onclick="recordWebm()">⏺ RECORD WEBM</button>
+      <button class="btn" id="recStopBtn" onclick="stopRecord()" style="display:none">⏹ STOP</button>
       <span id="animStatus" style="font-size:11px;color:var(--muted)"></span>
       <a id="animDownload" style="display:none;color:var(--green);font-size:12px" download="knox-animation.webm">⬇ WebM download</a>
       <span style="flex:1"></span>
@@ -892,6 +898,9 @@ window.onVoiceError=function(m){
 };
 
 /* ============ ANIMATION / 3D ============ */
+function longAnimPrompt(){
+  sendChat("6-7 minute lomba animation video scene banaw: ekta single index.html file dao HTML canvas-e. Total duration 360-420 second-er scene timeline rakho: scenes array-te prottek scene-er start/end time (second), title, background, characters/shapes, dialogue/text, camera movement likha thakbe. Time onujayi scene auto bodlabe, scene transition (fade/slide) thakbe, niche timeline progress bar + play/pause + seek (time-e click kore jump) + current time/total time dekhabe. Canvas full screen, requestAnimationFrame. Record/export button rakho: canvas.captureStream + MediaRecorder diye puro 6-7 min WebM record kore download link dibe, record-er somoy elapsed time dekhabe. Complete working code dao file path soho: ```html index.html");
+}
 function animPrompt(){
   sendChat("Animation video scene banaw: ekta single index.html file dao jekhane HTML canvas-e sundor animation cholbe (characters/shapes, movement, background, text scene por por). requestAnimationFrame use koro, canvas full screen, animation loop hobe. Sathe record/export button rakho: canvas.captureStream + MediaRecorder diye WebM video record kore download link dibe. Complete working code dao file path soho: ```html index.html");
 }
@@ -931,6 +940,7 @@ function closeAnimation(){
   document.getElementById("animModal").classList.remove("open");
   document.getElementById("animFrame").srcdoc="";
 }
+function stopRecord(){if(window._knoxRec){try{window._knoxRec.stop();}catch(e){}}}
 function recordWebm(){
   const st=document.getElementById("animStatus");
   let canvas=null;
@@ -939,17 +949,28 @@ function recordWebm(){
   if(!canvas.captureStream||typeof MediaRecorder==="undefined"){st.textContent="Ei phone-e WebM record support nai";return;}
   const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
   if(!mime){st.textContent="WebM format support nai";return;}
+  const durSec=parseInt(document.getElementById("recDur").value||"5",10);
   const chunks=[];const rec=new MediaRecorder(canvas.captureStream(30),{mimeType:mime,videoBitsPerSecond:5000000});
+  window._knoxRec=rec;
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   rec.onstop=()=>{
+    clearInterval(window._knoxRecTimer);window._knoxRec=null;
+    document.getElementById("recStopBtn").style.display="none";
+    document.getElementById("recBtn").style.display="inline-block";
     const blob=new Blob(chunks,{type:"video/webm"});
     const a=document.getElementById("animDownload");
     a.href=URL.createObjectURL(blob);a.style.display="inline";
     st.textContent="✓ Record sesh ("+fmtSize(blob.size)+") — download chap dao";
     toast("🎞 WebM ready");
   };
-  rec.start(200);st.textContent="🔴 Record hocche... 5 second";
-  setTimeout(()=>{try{rec.stop();}catch(e){}},5000);
+  rec.start(1000);
+  document.getElementById("recBtn").style.display="none";
+  document.getElementById("recStopBtn").style.display="inline-block";
+  const t0=Date.now();
+  const tick=()=>{const el=Math.floor((Date.now()-t0)/1000);
+    st.textContent="🔴 Record hocche... "+fmtTime(el)+" / "+fmtTime(durSec);
+    if(el>=durSec)stopRecord();};
+  tick();window._knoxRecTimer=setInterval(tick,500);
 }
 async function sendChat(text){
   const inp=document.getElementById("chatIn");
