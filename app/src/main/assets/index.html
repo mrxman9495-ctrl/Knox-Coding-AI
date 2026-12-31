@@ -165,6 +165,15 @@ pre.code{padding:14px 16px;font-size:12.5px;line-height:1.65;flex:1;white-space:
 .field select,.field input{width:100%}
 input[type=range]{width:100%;accent-color:var(--green)}
 .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.gh-list{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:12px;font-size:12px}
+.gh-item{padding:7px 9px;border-radius:6px;cursor:pointer;color:#b9e8cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-item:hover{background:rgba(0,255,136,.12);color:#fff}
+.gh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gh-wide{width:min(680px,100%)}
+.gh-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+a{color:var(--cyan);word-break:break-all}
+pre.code{outline:none;caret-color:var(--green)}
+pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
 .note{font-size:10.5px;color:var(--amber);border:1px dashed rgba(255,179,0,.5);border-radius:8px;padding:9px 11px;line-height:1.6;margin-bottom:14px}
 
 /* toast */
@@ -203,6 +212,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
       <select id="modelTop" aria-label="Model">
         <option value="gemini">Gemini</option><option value="openai">OpenAI-compatible</option><option value="demo">Demo (no key)</option>
       </select>
+      <button class="btn" onclick="openGithub()">⎇ GITHUB</button>
       <button class="btn" onclick="openSettings()">⚙ SETTINGS</button>
       <button class="btn solid" onclick="runCode()">▶ RUN</button>
     </div>
@@ -211,14 +221,15 @@ input[type=range]{width:100%;accent-color:var(--green)}
   <div class="main">
     <!-- FILE TREE -->
     <aside class="panel">
-      <div class="panel-head"><span>EXPLORER</span><b>WORKSPACE</b></div>
+      <div class="panel-head"><span>EXPLORER</span><b id="explorerMode">WORKSPACE</b></div>
       <div class="tree" id="tree"></div>
       <div class="sysbox">
         <div class="row"><span>CPU</span><span id="cpuVal">23%</span></div>
         <div class="meter"><i id="cpuBar" style="width:23%"></i></div>
         <div class="row"><span>RAM</span><span id="ramVal">41%</span></div>
         <div class="meter"><i id="ramBar" style="width:41%"></i></div>
-        <div class="row"><span>BRANCH</span><span style="color:var(--cyan)">main*</span></div>
+        <div class="row"><span>REPO</span><span id="sbRepo" style="color:var(--cyan)">not connected</span></div>
+        <div class="row"><span>BRANCH</span><span id="sbBranch" style="color:var(--cyan)">main</span></div>
       </div>
     </aside>
 
@@ -228,7 +239,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
       <div class="breadcrumb" id="crumb"></div>
       <div class="code-wrap">
         <div class="lines" id="lineNums"></div>
-        <pre class="code" id="codeView"></pre>
+        <pre class="code" id="codeView" contenteditable="true" spellcheck="false" autocapitalize="none"></pre>
       </div>
       <div class="terminal">
         <div class="term-head">
@@ -259,10 +270,10 @@ input[type=range]{width:100%;accent-color:var(--green)}
   </div>
 
   <footer class="statusbar">
-    <span>⎇ <b>main</b></span><span>✓ <b>0 errors</b></span>
+    <span>⎇ <b id="footBranch">main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.3</b> · key stays on this phone</span>
+    <span><b>v1.4</b> · key + GitHub token stay on this phone</span>
   </footer>
 </div>
 
@@ -290,6 +301,19 @@ input[type=range]{width:100%;accent-color:var(--green)}
       <input type="range" min="0" max="1" step="0.1" value="0.7"
         oninput="document.getElementById('tempVal').textContent=this.value">
     </div>
+    <h2 style="margin-top:18px">⎇ GITHUB REPO</h2>
+    <p>GitHub token shudhu ei phone-e save thake. Chat-e kokhono pathaio na. Token-e repo / contents / workflow permission lagbe.</p>
+    <div class="field"><label>GITHUB TOKEN</label>
+      <input id="ghToken" type="password" placeholder="Ekhaney GitHub token bosao" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="gh-grid">
+      <div class="field"><label>OWNER</label><input id="ghOwner" type="text" placeholder="mrxman9495-ctrl" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label>REPO</label><input id="ghRepo" type="text" placeholder="repo-name" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    </div>
+    <div class="field"><label>BRANCH</label><input id="ghBranch" type="text" value="main" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <div class="field"><label>AUTO REPO + APK (app banate bolle)</label>
+      <select id="ghAuto"><option value="on">ON — auto repo khule code push + APK build</option><option value="off">OFF — manual only</option></select>
+    </div>
     <div class="field"><label>ACCENT COLOR</label>
       <select id="accentSel" onchange="setAccent(this.value)">
         <option value="green">Hacker Green</option>
@@ -300,6 +324,38 @@ input[type=range]{width:100%;accent-color:var(--green)}
     <div class="modal-actions">
       <button class="btn" onclick="closeSettings()">CANCEL</button>
       <button class="btn solid" onclick="saveSettings()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- GITHUB -->
+<div class="modal" id="githubModal" onclick="if(event.target===this)closeGithub()">
+  <div class="modal-card gh-wide">
+    <h2>⎇ GITHUB REPO</h2>
+    <p id="ghStatus">Token Settings-e bosao. Token phone-ei thake, chat-e jay na.</p>
+    <div class="gh-grid">
+      <div class="field"><label>OWNER</label><input id="ghOwner2" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label>REPO</label><input id="ghRepo2" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    </div>
+    <div class="field"><label>BRANCH</label><input id="ghBranch2" type="text" value="main" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <div class="gh-btns">
+      <button class="btn solid" onclick="ghLoadRepo()">LOAD / BROWSE</button>
+      <button class="btn" onclick="ghListMyRepos()">MY REPOS</button>
+      <button class="btn" onclick="ghPushCurrent()">PUSH CURRENT FILE</button>
+      <button class="btn amber" onclick="ghBuildApk()">BUILD APK</button>
+      <button class="btn" onclick="ghCheckBuild(true)">CHECK BUILD</button>
+    </div>
+    <div class="field"><label>FILE PATH (push hobe)</label><input id="ghPath" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <div class="field"><label>COMMIT MESSAGE</label><input id="ghMsg" type="text" value="Update from KNOX STAR" autocomplete="off"></div>
+    <div class="gh-list" id="ghList"><div class="gh-item">Repo load korle file ekhane asbe</div></div>
+    <h2 style="font-size:13px">+ NEW REPO</h2>
+    <div class="gh-grid">
+      <div class="field"><label>NEW REPO NAME</label><input id="ghNewName" type="text" placeholder="my-new-app" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label>VISIBILITY</label><select id="ghNewVis"><option value="private">Private</option><option value="public">Public</option></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeGithub()">CLOSE</button>
+      <button class="btn solid" onclick="ghCreateRepo()">CREATE REPO</button>
     </div>
   </div>
 </div>
@@ -443,32 +499,53 @@ function renderTree(nodes,depth){
   let h="";
   for(const n of nodes){
     if(n.folder){
-      h+='<div class="folder" style="margin-left:'+(depth*14)+'px">'+n.folder+'</div>';
+      h+='<div class="folder" style="margin-left:'+(depth*14)+'px">'+esc(n.folder)+'</div>';
       h+=renderTree(n.items,depth+1);
     }else{
-      const f=FILES[n.file];
+      const f=FILES[n.file]||{tag:""};
       h+='<div class="file'+(n.file===currentFile?" active":"")+'" style="margin-left:'+(depth*14+6)+
-         'px" onclick="openFile(\''+n.file+'\')">▸ '+n.file+
+         'px" onclick="openFile(decodeURIComponent(\''+encodeURIComponent(n.file)+'\'))">▸ '+esc(n.file)+
          (f.tag?'<span class="tag '+f.tag+'">'+f.tag.toUpperCase()+'</span>':'')+'</div>';
     }
   }
   return h;
 }
 function renderAll(){
-  document.getElementById("tree").innerHTML = renderTree(TREE,0);
+  if(ghBrowseItems){
+    let h='<div class="folder" onclick="ghBrowseUp()" style="cursor:pointer">▾ '+esc(ghCfg().owner+"/"+ghCfg().repo)+(ghDir?" / "+esc(ghDir):"")+'</div>';
+    if(ghDir)h+='<div class="file" onclick="ghBrowseUp()">↩ .. up</div>';
+    h+=ghBrowseItems.map(it=>it.type==="dir"
+      ?'<div class="folder" style="margin-left:14px;cursor:pointer" onclick="ghBrowse(decodeURIComponent(\''+encodeURIComponent(it.path)+'\'))">▸ '+esc(it.name)+'/</div>'
+      :'<div class="file'+(it.path===currentFile?" active":"")+'" style="margin-left:20px" onclick="ghOpenFile(decodeURIComponent(\''+encodeURIComponent(it.path)+'\'))">▸ '+esc(it.name)+'</div>').join("");
+    document.getElementById("tree").innerHTML=h;
+    document.getElementById("explorerMode").textContent="GITHUB";
+  }else{
+    document.getElementById("tree").innerHTML = renderTree(TREE,0);
+    document.getElementById("explorerMode").textContent="WORKSPACE";
+  }
   document.getElementById("tabs").innerHTML = openTabs.map(t=>
-    '<div class="tab'+(t===currentFile?" active":"")+'" onclick="openFile(\''+t+'\')">'+t+'</div>').join("");
-  const f = FILES[currentFile];
+    '<div class="tab'+(t===currentFile?" active":"")+'" onclick="openFile(decodeURIComponent(\''+encodeURIComponent(t)+'\'))">'+esc(t.split("/").pop())+'</div>').join("");
+  const f = FILES[currentFile]||{path:"",code:""};
   document.getElementById("crumb").innerHTML =
-    esc(f.path).replace(/\//g," › ")+' › <b>'+currentFile+'</b>';
-  const code = f.code;
+    esc(f.path||"").replace(/\//g," › ")+' › <b>'+esc(currentFile)+'</b>';
+  const code = f.code||"";
   document.getElementById("lineNums").innerHTML =
     code.split("\n").map((_,i)=>i+1).join("<br>");
-  document.getElementById("codeView").innerHTML =
-    highlight(code)+'\n<span class="cursor"></span>';
+  const cv=document.getElementById("codeView");
+  if(document.activeElement!==cv)cv.innerHTML=highlight(code);
   document.getElementById("sbFile").textContent = currentFile;
+  const c=ghCfg();
+  document.getElementById("sbRepo").textContent=c.repo?(c.owner+"/"+c.repo):"not connected";
+  document.getElementById("sbBranch").textContent=c.branch||"main";
+  document.getElementById("footBranch").textContent=c.branch||"main";
+}
+function syncEditor(){
+  const cv=document.getElementById("codeView");
+  if(FILES[currentFile]&&cv)FILES[currentFile].code=cv.innerText.replace(/\n$/,"");
 }
 function openFile(name){
+  syncEditor();
+  if(!FILES[name])FILES[name]={tag:"",path:"",code:""};
   currentFile=name;
   if(!openTabs.includes(name)) openTabs.push(name);
   renderAll();
@@ -501,20 +578,7 @@ function runCode(){
     if(i===steps.length-1){running=false;toast("✓ Run complete — 0 errors");}
   },350*(i+1)));
 }
-function buildApk(){
-  if(running)return;running=true;
-  promptLine("./gradlew assembleDebug");
-  const steps=[
-    '<span class="dim">> Task :app:compileDebugJava</span>',
-    '<span class="dim">> Task :app:packageDebug</span>',
-    '<span class="warn">⚠ Terminal preview — APK build phone theke hobe na</span>',
-    '<span class="ok">✓ UI demo ready: knox-star-v1.0.apk (preview)</span>'
-  ];
-  steps.forEach((s,i)=>setTimeout(()=>{
-    termLine(s);
-    if(i===steps.length-1){running=false;toast("APK demo build ready");}
-  },450*(i+1)));
-}
+function buildApk(){ ghBuildApk(); }
 
 /* ============ CHAT ============ */
 const chatEl=document.getElementById("chat");
@@ -542,24 +606,28 @@ function getModel(){
   }
   return m;
 }
+let lastAiRaw="";
 async function callAI(prompt){
   const provider=localStorage.getItem("knox_provider")||"gemini";
   const key=localStorage.getItem("knox_key")||"";
   const model=getModel();
   if(provider==="demo"||!key) return aiReply(prompt)+"<br><span style='color:var(--amber)'>Real AI chaile Settings-e nijer API key bosao.</span>";
-  const sys="You are KNOX STAR, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"");
+  syncEditor();
+  const sys="You are KNOX STAR, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. When asked to make an app, output every file as a fenced code block with its file path in the fence info like ```html index.html or ```java app/src/main/java/com/knox/app/MainActivity.java . Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"");
   let r,j;
   if(provider==="gemini"){
     r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}]}]})});
     j=await r.json();
     if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-    return esc(j.candidates[0].content.parts.map(x=>x.text||"").join("")).replace(/\n/g,"<br>");
+    lastAiRaw=j.candidates[0].content.parts.map(x=>x.text||"").join("");
+    return esc(lastAiRaw).replace(/\n/g,"<br>");
   }
   const base=(localStorage.getItem("knox_base")||"https://api.openai.com/v1").replace(/\/$/,"");
   r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:prompt}]})});
   j=await r.json();
   if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-  return esc(j.choices[0].message.content).replace(/\n/g,"<br>");
+  lastAiRaw=j.choices[0].message.content;
+  return esc(lastAiRaw).replace(/\n/g,"<br>");
 }
 async function sendChat(text){
   const inp=document.getElementById("chatIn");
@@ -568,7 +636,10 @@ async function sendChat(text){
   inp.value="";
   addMsg("YOU",esc(val),"user-msg");
   const t=addMsg("KNOX STAR",'<span class="typing"><i></i><i></i><i></i></span>',"ai-msg");
-  try{ t.innerHTML='<div class="who">KNOX STAR</div>'+await callAI(val); }
+  lastAiRaw="";
+  try{ t.innerHTML='<div class="who">KNOX STAR</div>'+await callAI(val);
+    if(ghWantsAuto(val)) await ghAutoRepo(val,lastAiRaw);
+  }
   catch(e){ t.innerHTML='<div class="who">KNOX STAR</div><span style="color:var(--red)">Error: '+esc(e.message)+'</span><br>Settings-e provider/model/key check koro.'; }
   chatEl.scrollTop=chatEl.scrollHeight;
 }
@@ -583,6 +654,12 @@ function openSettings(){
   document.getElementById("modelName").value=getModel();
   document.getElementById("baseUrl").value=localStorage.getItem("knox_base")||"https://api.openai.com/v1";
   document.getElementById("apiKey").value=localStorage.getItem("knox_key")||"";
+  const gc=ghCfg();
+  document.getElementById("ghToken").value=gc.token;
+  document.getElementById("ghOwner").value=gc.owner;
+  document.getElementById("ghRepo").value=gc.repo;
+  document.getElementById("ghBranch").value=gc.branch;
+  document.getElementById("ghAuto").value=localStorage.getItem("knox_gh_auto")||"on";
   document.getElementById("settingsModal").classList.add("open");
   setTimeout(()=>{const k=document.getElementById("apiKey");if(k)k.focus();},250);
 }
@@ -595,9 +672,14 @@ function saveSettings(){
   localStorage.setItem("knox_model",_mn);
   localStorage.setItem("knox_base",document.getElementById("baseUrl").value.trim());
   localStorage.setItem("knox_key",document.getElementById("apiKey").value.trim());
+  localStorage.setItem("knox_gh_token",document.getElementById("ghToken").value.trim());
+  localStorage.setItem("knox_gh_owner",document.getElementById("ghOwner").value.trim());
+  localStorage.setItem("knox_gh_repo",document.getElementById("ghRepo").value.trim());
+  localStorage.setItem("knox_gh_branch",document.getElementById("ghBranch").value.trim()||"main");
+  localStorage.setItem("knox_gh_auto",document.getElementById("ghAuto").value);
   document.getElementById("modelTop").value=m;
   document.getElementById("aiModel").textContent=m;
-  closeSettings();toast("✓ Settings saved on phone");
+  closeSettings();renderAll();toast("✓ Settings saved on phone");
   termLine('<span class="ok">✓ provider set:</span> '+esc(m));
 }
 document.getElementById("modelTop").addEventListener("change",e=>{
@@ -653,10 +735,352 @@ setInterval(()=>{
   }
 },66);
 
+
+/* ============ GITHUB REPO SYSTEM ============ */
+let ghBrowseItems=null, ghDir="", ghBusy=false, ghPollTimer=null;
+function ghCfg(){return{
+  token:(localStorage.getItem("knox_gh_token")||"").trim(),
+  owner:(localStorage.getItem("knox_gh_owner")||"").trim(),
+  repo:(localStorage.getItem("knox_gh_repo")||"").trim(),
+  branch:(localStorage.getItem("knox_gh_branch")||"main").trim()||"main"};}
+function ghSaveCfg(owner,repo,branch){
+  if(owner!==undefined)localStorage.setItem("knox_gh_owner",owner.trim());
+  if(repo!==undefined)localStorage.setItem("knox_gh_repo",repo.trim());
+  if(branch!==undefined)localStorage.setItem("knox_gh_branch",(branch||"main").trim()||"main");
+}
+function ghStatus(msg){const e=document.getElementById("ghStatus");if(e)e.innerHTML=msg;}
+async function ghApi(method,path,body){
+  const c=ghCfg();
+  if(!c.token)throw new Error("GitHub token nai — Settings-e token bosao (chat-e na)");
+  const r=await fetch("https://api.github.com"+path,{method:method,
+    headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+c.token,
+      "X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
+    body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok)throw new Error("GitHub "+r.status+": "+((j&&j.message)||r.statusText));
+  return j;
+}
+function ghEncPath(path){return path.split("/").map(encodeURIComponent).join("/");}
+function ghB64Encode(str){
+  const bytes=new TextEncoder().encode(str);let bin="";
+  for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(bin);
+}
+function ghB64Decode(b64){
+  const bin=atob((b64||"").replace(/\s/g,""));const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function ghCheckRepo(){
+  const c=ghCfg();
+  if(!c.owner||!c.repo)throw new Error("Owner/repo set koro (GITHUB panel ba Settings)");
+  return c;
+}
+function openGithub(){
+  const c=ghCfg();
+  document.getElementById("ghOwner2").value=c.owner;
+  document.getElementById("ghRepo2").value=c.repo;
+  document.getElementById("ghBranch2").value=c.branch;
+  document.getElementById("ghPath").value=currentFile;
+  ghStatus(c.token?("Token saved ✓ &nbsp; Repo: <b>"+esc(c.owner+"/"+c.repo)+"</b> · branch "+esc(c.branch))
+                   :"Token nai — age Settings-e GitHub token bosao. Chat-e pathaio na.");
+  document.getElementById("githubModal").classList.add("open");
+}
+function closeGithub(){document.getElementById("githubModal").classList.remove("open");}
+function ghReadPanel(){
+  ghSaveCfg(document.getElementById("ghOwner2").value,
+            document.getElementById("ghRepo2").value,
+            document.getElementById("ghBranch2").value);
+}
+function ghListHtml(items){
+  document.getElementById("ghList").innerHTML=items.length?items.join(""):'<div class="gh-item">Khali</div>';
+}
+async function ghLoadRepo(){
+  try{ghReadPanel();await ghBrowse("");closeGithub();toast("✓ Repo loaded");}
+  catch(e){ghStatus('<span style="color:var(--red)">'+esc(e.message)+'</span>');}
+}
+async function ghBrowse(dir){
+  const c=ghCheckRepo();ghDir=dir||"";
+  promptLine("gh browse "+c.owner+"/"+c.repo+(ghDir?"/"+ghDir:""));
+  const items=await ghApi("GET","/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+
+    "/contents/"+ghEncPath(ghDir)+"?ref="+encodeURIComponent(c.branch));
+  if(!Array.isArray(items))throw new Error("Eita folder na");
+  items.sort((a,b)=>(a.type===b.type?a.name.localeCompare(b.name):a.type==="dir"?-1:1));
+  ghBrowseItems=items;renderAll();
+  ghListHtml(items.map(it=>'<div class="gh-item" onclick="'+(it.type==="dir"
+    ?"ghBrowse(decodeURIComponent('"+encodeURIComponent(it.path)+"'))"
+    :"ghOpenFile(decodeURIComponent('"+encodeURIComponent(it.path)+"'));closeGithub()")+'">'
+    +(it.type==="dir"?"📁 ":"📄 ")+esc(it.path)+'</div>'));
+  termLine('<span class="ok">✓ '+items.length+' item</span> <span class="dim">'+esc(c.owner+"/"+c.repo+"/"+ghDir)+'</span>');
+}
+function ghBrowseUp(){
+  if(!ghDir){ghBrowseItems=null;renderAll();return;}
+  ghBrowse(ghDir.split("/").slice(0,-1).join("/")).catch(e=>toast(e.message));
+}
+async function ghOpenFile(path){
+  try{
+    const c=ghCheckRepo();
+    if(/\.(png|jpe?g|gif|webp|zip|apk|jar|so|mp3|mp4|pdf|ico)$/i.test(path))
+      throw new Error("Binary file editor-e khola jabe na: "+path);
+    const j=await ghApi("GET","/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+
+      "/contents/"+ghEncPath(path)+"?ref="+encodeURIComponent(c.branch));
+    if(j.size>900000)throw new Error("File boro ("+j.size+" bytes), editor-e khola jabe na");
+    const ext=(path.split(".").pop()||"").toLowerCase();
+    FILES[path]={tag:["java","html","css","js"].includes(ext)?ext:"",path:c.owner+"/"+c.repo,code:ghB64Decode(j.content)};
+    openFile(path);
+    document.getElementById("ghPath").value=path;
+    termLine('<span class="ok">✓ opened from GitHub:</span> '+esc(path));
+  }catch(e){toast(e.message);termLine('<span class="err">'+esc(e.message)+'</span>');}
+}
+async function ghPutFile(owner,repo,branch,path,content,message){
+  let sha=null;
+  try{
+    const old=await ghApi("GET","/repos/"+encodeURIComponent(owner)+"/"+encodeURIComponent(repo)+
+      "/contents/"+ghEncPath(path)+"?ref="+encodeURIComponent(branch));
+    if(old&&old.sha)sha=old.sha;
+  }catch(e){ if(!/404/.test(e.message))throw e; }
+  const body={message:message||"Update from KNOX STAR",content:ghB64Encode(content),branch:branch};
+  if(sha)body.sha=sha;
+  return ghApi("PUT","/repos/"+encodeURIComponent(owner)+"/"+encodeURIComponent(repo)+"/contents/"+ghEncPath(path),body);
+}
+async function ghPushCurrent(){
+  try{
+    ghReadPanel();const c=ghCheckRepo();syncEditor();
+    const path=document.getElementById("ghPath").value.trim().replace(/^\/+/,"");
+    if(!path||path.includes(".."))throw new Error("Thik file path dao");
+    const msg=document.getElementById("ghMsg").value.trim()||"Update from KNOX STAR";
+    if(!confirm("Push korbo?\n"+c.owner+"/"+c.repo+" ("+c.branch+")\n"+path))return;
+    ghStatus("Push hocche...");
+    const r=await ghPutFile(c.owner,c.repo,c.branch,path,FILES[currentFile].code,msg);
+    const url=(r.commit&&r.commit.html_url)||("https://github.com/"+c.owner+"/"+c.repo);
+    ghStatus('✓ Push hoise<br><a href="'+esc(url)+'" target="_blank">'+esc(url)+'</a>');
+    termLine('<span class="ok">✓ pushed</span> '+esc(path));
+    toast("✓ GitHub push hoise");
+    if(ghBrowseItems)ghBrowse(ghDir).catch(()=>{});
+  }catch(e){ghStatus('<span style="color:var(--red)">'+esc(e.message)+'</span>');}
+}
+async function ghListMyRepos(){
+  try{
+    const repos=await ghApi("GET","/user/repos?per_page=100&sort=updated");
+    ghListHtml(repos.map(r=>'<div class="gh-item" onclick="ghPickRepo(decodeURIComponent(\''
+      +encodeURIComponent(r.owner.login)+'\'),decodeURIComponent(\''+encodeURIComponent(r.name)
+      +'\'),decodeURIComponent(\''+encodeURIComponent(r.default_branch||"main")+'\'))">⎇ '
+      +esc(r.full_name)+(r.private?" 🔒":"")+'</div>'));
+    ghStatus(repos.length+" repo paisi — ekta tap koro");
+  }catch(e){ghStatus('<span style="color:var(--red)">'+esc(e.message)+'</span>');}
+}
+function ghPickRepo(owner,repo,branch){
+  ghSaveCfg(owner,repo,branch);openGithub();renderAll();
+  ghBrowse("").then(()=>closeGithub()).catch(e=>ghStatus(esc(e.message)));
+}
+async function ghCreateRepo(){
+  try{
+    const name=document.getElementById("ghNewName").value.trim();
+    if(!/^[A-Za-z0-9._-]+$/.test(name))throw new Error("Repo name-e shudhu letter/number/-/_/. hobe");
+    const priv=document.getElementById("ghNewVis").value==="private";
+    ghStatus("Repo banacchi...");
+    const r=await ghApi("POST","/user/repos",{name:name,private:priv,auto_init:true,
+      description:"Created from KNOX STAR"});
+    ghSaveCfg(r.owner.login,r.name,r.default_branch||"main");
+    openGithub();renderAll();
+    ghStatus('✓ Repo hoise<br><a href="'+esc(r.html_url)+'" target="_blank">'+esc(r.html_url)+'</a>');
+    termLine('<span class="ok">✓ repo created:</span> '+esc(r.full_name));
+    toast("✓ Repo created");
+  }catch(e){ghStatus('<span style="color:var(--red)">'+esc(e.message)+'</span>');}
+}
+
+/* ---- APK build via GitHub Actions ---- */
+const GH_WORKFLOW=`name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v3
+        with: {gradle-version: '8.9'}
+      - run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: {name: app-debug-apk, path: app/build/outputs/apk/debug/*.apk}
+`;
+async function ghBuildApk(){
+  try{
+    const c=ghCheckRepo();
+    promptLine("gh actions build "+c.owner+"/"+c.repo);
+    try{
+      await ghApi("POST","/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+
+        "/actions/workflows/build.yml/dispatches",{ref:c.branch});
+      termLine('<span class="ok">✓ APK build start hoise</span> <span class="dim">status check kortesi...</span>');
+      toast("APK build start");
+    }catch(e){
+      if(/404/.test(e.message)){
+        termLine('<span class="warn">Workflow nai — .github/workflows/build.yml push kortesi</span>');
+        await ghPutFile(c.owner,c.repo,c.branch,".github/workflows/build.yml",GH_WORKFLOW,"Add APK build workflow");
+        termLine('<span class="ok">✓ workflow push hoise, push-ei build start hobe</span>');
+      }else throw e;
+    }
+    ghPollBuild(0);
+  }catch(e){toast(e.message);termLine('<span class="err">'+esc(e.message)+'</span>');}
+}
+function ghPollBuild(n){
+  clearTimeout(ghPollTimer);
+  ghPollTimer=setTimeout(async()=>{
+    const done=await ghCheckBuild(false);
+    if(!done&&n<20)ghPollBuild(n+1);
+  }, n===0?6000:20000);
+}
+async function ghCheckBuild(manual){
+  try{
+    const c=ghCheckRepo();
+    const j=await ghApi("GET","/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+
+      "/actions/runs?branch="+encodeURIComponent(c.branch)+"&per_page=1");
+    const run=j.workflow_runs&&j.workflow_runs[0];
+    if(!run){if(manual)toast("Build run nai ekhono");return false;}
+    const label=run.status+(run.conclusion?(" / "+run.conclusion):"");
+    termLine('<span class="dim">build:</span> '+esc(label)+' <span class="dim">'+esc(run.html_url)+'</span>');
+    ghStatus("Build: <b>"+esc(label)+"</b><br><a href=\""+esc(run.html_url)+"\" target=\"_blank\">"+esc(run.html_url)+"</a>");
+    if(run.status!=="completed")return false;
+    if(run.conclusion==="success"){
+      const a=await ghApi("GET","/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)+
+        "/actions/runs/"+run.id+"/artifacts");
+      const art=a.artifacts&&a.artifacts[0];
+      if(art){
+        const dl="https://github.com/"+c.owner+"/"+c.repo+"/actions/runs/"+run.id;
+        addMsg("KNOX STAR",'✓ <b>APK build success!</b><br>Artifact: <code>'+esc(art.name)+'</code> ('+Math.round(art.size_in_bytes/1024)+' KB)<br>'+
+          'Download: <a href="'+esc(dl)+'" target="_blank">'+esc(dl)+'</a><br>'+
+          '<span style="color:var(--muted)">Link khule niche Artifacts theke APK zip download koro (GitHub login lagte pare).</span>',"ai-msg");
+        termLine('<span class="ok">✓ APK ready:</span> '+esc(dl));
+        toast("✓ APK build success");
+      }
+    }else{
+      addMsg("KNOX STAR",'⚠ APK build <b>'+esc(run.conclusion||"failed")+'</b><br><a href="'+esc(run.html_url)+'" target="_blank">'+esc(run.html_url)+'</a><br>Log dekhe bug fix chaile bolo.',"ai-msg");
+      toast("Build "+(run.conclusion||"failed"));
+    }
+    return true;
+  }catch(e){if(manual)toast(e.message);return true;}
+}
+
+/* ---- AUTO REPO: app banate bolle ---- */
+function ghWantsAuto(prompt){
+  if((localStorage.getItem("knox_gh_auto")||"on")==="off")return false;
+  const p=prompt.toLowerCase();
+  if(/(explain|bujhao|bug fix|ki hobe|kemon)/.test(p)&&!/(repo|push)/.test(p))return false;
+  return /(app|apk|repo|website|game|tool).{0,30}(banaw|banao|bana|make|create|build|khulo|kholo|push)/
+      .test(p)||/(banaw|banao|make|create|build).{0,30}(app|apk|repo|website|game|tool)/.test(p)
+      ||/(repo khulo|repo kholo|push koro|push kore|auto repo)/.test(p);
+}
+function ghParseCodeBlocks(raw){
+  const out=[];const re=/```([^\n`]*)\n([\s\S]*?)```/g;let m;
+  while((m=re.exec(raw||""))!==null){
+    const info=m[1].trim();const code=m[2].replace(/\n$/,"");
+    if(!code.trim())continue;
+    const parts=info.split(/\s+/);
+    let lang=(parts[0]||"").toLowerCase(),path=null;
+    for(const t of parts)if(t.includes("/")||/\.[A-Za-z0-9]+$/.test(t))path=t.replace(/^["'`]|["'`]$/g,"");
+    if(!path){
+      const named=code.match(/(?:file|path)\s*[:=]\s*([\w./-]+\.\w+)/i);
+      if(named)path=named[1];
+    }
+    if(!path){
+      const cls=code.match(/public\s+class\s+(\w+)/);
+      const map={html:"index.html",css:"style.css",js:"app.js",javascript:"app.js",ts:"app.ts",
+        py:"main.py",python:"main.py",java:cls?cls[1]+".java":"Main.java",
+        kotlin:"Main.kt",kt:"Main.kt",json:"data.json",md:"README.md",markdown:"README.md",
+        xml:"layout.xml",gradle:"build.gradle",sh:"run.sh",bash:"run.sh"};
+      path=map[lang]||"code.txt";
+    }
+    path=path.replace(/^\/+/,"").replace(/\.\.+/g,".");
+    out.push({path:path,code:code,lang:lang});
+  }
+  const seen={};
+  for(const f of out){
+    if(seen[f.path]){
+      const dot=f.path.lastIndexOf(".");
+      let i=2,nf;
+      do{nf=dot>0?f.path.slice(0,dot)+i+f.path.slice(dot):f.path+i;i++;}while(seen[nf]);
+      f.path=nf;
+    }
+    seen[f.path]=1;
+  }
+  return out;
+}
+function ghRepoName(prompt){
+  let base=prompt.toLowerCase().replace(/[^a-z0-9\s-]/g," ")
+    .replace(/\b(app|apk|repo|banaw|banao|bana|make|create|build|koro|kor|please|amar|jonno|ekta|the|a|an)\b/g," ")
+    .trim().replace(/\s+/g,"-").replace(/^-+|-+$/g,"").slice(0,36);
+  if(!base)base="knox-app";
+  return base+"-"+Date.now().toString(36).slice(-5);
+}
+function ghAndroidWrap(files,prompt){
+  const hasGradle=files.some(f=>/(^|\/)build\.gradle$/.test(f.path)||f.path==="settings.gradle");
+  if(hasGradle)return files;
+  const html=files.find(f=>/\.html$/i.test(f.path));
+  if(!html)return files;
+  const rest=files.filter(f=>f!==html);
+  const wrapped=[
+   {path:"settings.gradle",code:"rootProject.name='KnoxApp'\ninclude ':app'\n"},
+   {path:"build.gradle",code:"plugins{id 'com.android.application' version '8.5.2' apply false}\n"},
+   {path:"app/build.gradle",code:"plugins{id 'com.android.application'}\nandroid{namespace 'com.knox.app';compileSdk 34\n defaultConfig{applicationId 'com.knox.app';minSdk 26;targetSdk 34;versionCode 1;versionName '1.0'}\n compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}\n"},
+   {path:"app/src/main/AndroidManifest.xml",code:'<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n<uses-permission android:name="android.permission.INTERNET"/>\n<application android:label="KNOX App" android:usesCleartextTraffic="true">\n<activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">\n<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>\n</activity></application></manifest>\n'},
+   {path:"app/src/main/java/com/knox/app/MainActivity.java",code:"package com.knox.app;\nimport android.app.Activity;import android.os.Bundle;import android.webkit.*;\npublic class MainActivity extends Activity{\n protected void onCreate(Bundle b){super.onCreate(b);\n  WebView w=new WebView(this);WebSettings s=w.getSettings();\n  s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);\n  w.setWebViewClient(new WebViewClient());setContentView(w);\n  w.loadUrl(\"file:///android_asset/index.html\");}}\n"},
+   {path:"app/src/main/assets/index.html",code:html.code}
+  ];
+  for(const f of rest){
+    if(/\.(css|js|json)$/i.test(f.path)&&!f.path.includes("/"))
+      wrapped.push({path:"app/src/main/assets/"+f.path,code:f.code});
+    else wrapped.push(f);
+  }
+  return wrapped;
+}
+async function ghAutoRepo(prompt,raw){
+  if(ghBusy)return;
+  const c0=ghCfg();
+  if(!c0.token){
+    addMsg("KNOX STAR",'⎇ Auto repo korte GitHub token lagbe — <b>Settings → GITHUB TOKEN</b> e bosao (chat-e na). Token thakle app banate bollei auto repo khule code push + APK build hobe.',"ai-msg");
+    return;
+  }
+  let files=ghParseCodeBlocks(raw);
+  if(!files.length){syncEditor();files=[{path:currentFile.split("/").pop(),code:FILES[currentFile].code,lang:""}];}
+  ghBusy=true;
+  const name=ghRepoName(prompt);
+  try{
+    promptLine("gh auto-repo "+name);
+    addMsg("KNOX STAR",'⎇ Auto repo khultesi: <code>'+esc(name)+'</code> ...',"ai-msg");
+    const r=await ghApi("POST","/user/repos",{name:name,private:true,auto_init:true,
+      description:"Auto-created by KNOX STAR: "+prompt.slice(0,120)});
+    const owner=r.owner.login,repo=r.name,branch=r.default_branch||"main";
+    ghSaveCfg(owner,repo,branch);renderAll();
+    files=ghAndroidWrap(files,prompt);
+    if(!files.some(f=>f.path==="README.md"))
+      files.push({path:"README.md",code:"# "+repo+"\n\nAuto-created by KNOX STAR.\n\nPrompt: "+prompt+"\n\nAPK: Actions tab theke artifact download koro.\n"});
+    files.push({path:".github/workflows/build.yml",code:GH_WORKFLOW});
+    for(const f of files){
+      await ghPutFile(owner,repo,branch,f.path,f.code,"Add "+f.path+" (KNOX STAR auto)");
+      termLine('<span class="ok">✓ pushed</span> '+esc(f.path));
+    }
+    ghBrowseItems=null;ghDir="";
+    addMsg("KNOX STAR",'✓ <b>Repo ready + code push hoise!</b><br><a href="'+esc(r.html_url)+'" target="_blank">'+esc(r.html_url)+'</a><br>'+
+      files.length+' file commit hoise. APK build Actions-e start hoise — sesh hole download link ekhanei dibo.',"ai-msg");
+    toast("✓ Auto repo + push done");
+    ghPollBuild(0);
+  }catch(e){
+    addMsg("KNOX STAR",'<span style="color:var(--red)">Auto repo error: '+esc(e.message)+'</span><br>Token permission (repo + workflow) check koro.',"ai-msg");
+    termLine('<span class="err">'+esc(e.message)+'</span>');
+  }finally{ghBusy=false;}
+}
+document.getElementById("codeView").addEventListener("input",()=>{
+  syncEditor();
+  const code=FILES[currentFile].code;
+  document.getElementById("lineNums").innerHTML=code.split("\n").map((_,i)=>i+1).join("<br>");
+});
+
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-star --start");
-termLine('<span class="ok">✓ KNOX STAR v1.3 — system online</span>');
+termLine('<span class="ok">✓ KNOX STAR v1.4 — system online</span>');
+termLine('<span class="dim">GitHub: Settings-e token bosale app banate bollei auto repo + code push + APK build hobe</span>');
 termLine('<span class="dim">Type a prompt in AI chat, or press ▶ RUN</span>');
 addMsg("KNOX STAR",
   "Hello Easin 🖤 Ami <b>KNOX STAR</b> — tomar personal coding assistant.<br>"+
