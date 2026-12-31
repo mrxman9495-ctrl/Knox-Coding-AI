@@ -254,6 +254,20 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
 .chat-input .btn.solid{order:6}
 .tree{overflow-x:hidden}
 .tree .file,.tree .folder{overflow:hidden;text-overflow:ellipsis}
+
+/* ===== v1.9 chat visibility fix ===== */
+.ai{min-height:0;overflow:hidden}
+.ai .panel-head{flex:none}
+.chat{flex:1 1 auto;min-height:110px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;padding:10px}
+.msg{flex:none;overflow-wrap:anywhere;word-break:break-word;animation:none;opacity:1}
+.msg pre{overflow:auto;max-width:100%;white-space:pre-wrap}
+.chips{flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 8px 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;white-space:nowrap;padding:5px 9px;font-size:10.5px}
+.pic-preview{flex:none}
+.chat-input{flex:none;padding:7px 8px;gap:5px}
+.chat-input .btn{padding:6px 7px;font-size:10px}
+#chatIn{flex:1 1 110px;padding:7px 8px}
 </style>
 </head>
 <body>
@@ -368,7 +382,7 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
     <span>⎇ <b id="footBranch">main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.8</b> · key + GitHub token stay on this phone</span>
+    <span><b>v1.9</b> · key + GitHub token stay on this phone</span>
   </footer>
 </div>
 
@@ -702,7 +716,7 @@ function addMsg(who,text,cls){
   const d=document.createElement("div");
   d.className="msg "+cls;
   d.innerHTML='<div class="who">'+who+'</div>'+text;
-  chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;
+  chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;requestAnimationFrame(()=>{chatEl.scrollTop=chatEl.scrollHeight;});setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight;},80);
   return d;
 }
 function aiReply(prompt){
@@ -1501,7 +1515,7 @@ document.getElementById("codeView").addEventListener("input",()=>{
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-star --start");
-termLine('<span class="ok">✓ KNOX STAR v1.8 — system online</span>');
+termLine('<span class="ok">✓ KNOX STAR v1.9 — system online</span>');
 termLine('<span class="dim">GitHub: Settings-e token bosale app banate bollei auto repo + code push + APK build hobe</span>');
 termLine('<span class="dim">PC mode: niche terminal-e command likho — <b>help</b> / <b>ai calculator app banaw</b> / <b>run</b> / <b>build</b></span>');
 addMsg("KNOX STAR",
