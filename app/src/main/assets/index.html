@@ -140,6 +140,13 @@ pre.code{padding:14px 16px;font-size:12.5px;line-height:1.65;flex:1;white-space:
 .chat-input{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
 .chat-input input{flex:1;min-width:0}
 .chat-input input::placeholder{color:#3f7a5c}
+.pic-preview{display:none;gap:8px;padding:10px 14px 0;flex-wrap:wrap}
+.pic-preview.show{display:flex}
+.pic-item{position:relative;width:64px;height:64px;border:1px solid var(--green2);border-radius:8px;overflow:hidden;background:#000}
+.pic-item img{width:100%;height:100%;object-fit:cover;display:block}
+.pic-item button{position:absolute;top:2px;right:2px;width:20px;height:20px;border:none;border-radius:50%;background:rgba(0,0,0,.75);color:#fff;cursor:pointer;font-size:12px;line-height:1}
+.pic-item span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);color:#b9e8cf;font-size:8px;padding:2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg img.chat-pic{max-width:180px;max-height:180px;border-radius:8px;display:block;margin-top:6px;border:1px solid var(--line)}
 
 /* status bar */
 .statusbar{
@@ -261,8 +268,12 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
         <span class="chip" onclick="quick(this)">UI banaw</span>
         <span class="chip" onclick="quick(this)">APK build koro</span>
         <span class="chip" onclick="quick(this)">Code explain koro</span>
+        <span class="chip" onclick="pickPic()">📷 Pic diye UI banaw</span>
       </div>
+      <div class="pic-preview" id="picPreview"></div>
       <div class="chat-input">
+        <input type="file" id="picInput" accept="image/*" multiple style="display:none">
+        <button class="btn" title="Pic pathao" onclick="pickPic()">📷 PIC</button>
         <input id="chatIn" type="text" placeholder="> Ask AI to code... (Bangla / English)" autocomplete="off">
         <button class="btn solid" onclick="sendChat()">SEND</button>
       </div>
@@ -273,7 +284,7 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
     <span>⎇ <b id="footBranch">main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.4</b> · key + GitHub token stay on this phone</span>
+    <span><b>v1.5</b> · key + GitHub token stay on this phone</span>
   </footer>
 </div>
 
@@ -607,37 +618,79 @@ function getModel(){
   return m;
 }
 let lastAiRaw="";
-async function callAI(prompt){
+async function callAI(prompt,images){
   const provider=localStorage.getItem("knox_provider")||"gemini";
   const key=localStorage.getItem("knox_key")||"";
   const model=getModel();
-  if(provider==="demo"||!key) return aiReply(prompt)+"<br><span style='color:var(--amber)'>Real AI chaile Settings-e nijer API key bosao.</span>";
+  if(provider==="demo"||!key) return aiReply(prompt)+(images&&images.length?"<br>📷 Pic paisi — pic dekhe UI banate Gemini API key lagbe, Settings-e bosao.":"")+"<br><span style='color:var(--amber)'>Real AI chaile Settings-e nijer API key bosao.</span>";
   syncEditor();
-  const sys="You are KNOX STAR, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. When asked to make an app, output every file as a fenced code block with its file path in the fence info like ```html index.html or ```java app/src/main/java/com/knox/app/MainActivity.java . Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"");
+  const sys="You are KNOX STAR, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. When asked to make an app, output every file as a fenced code block with its file path in the fence info like ```html index.html or ```java app/src/main/java/com/knox/app/MainActivity.java . Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"")+(images&&images.length?" The user attached image(s) as a UI/UX reference. Look at the image carefully: layout, spacing, colours, fonts, buttons, panels, icons and overall style. Then design and code a UI in that style (original code and assets, do not copy logos or trademarked artwork). Explain briefly in Bangla what you saw, then give complete working code files as fenced code blocks with file paths.":"");
   let r,j;
   if(provider==="gemini"){
-    r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}]}]})});
+    r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}].concat((images||[]).map(im=>({inlineData:{mimeType:im.mime,data:im.base64}})))}]})});
     j=await r.json();
     if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
     lastAiRaw=j.candidates[0].content.parts.map(x=>x.text||"").join("");
     return esc(lastAiRaw).replace(/\n/g,"<br>");
   }
   const base=(localStorage.getItem("knox_base")||"https://api.openai.com/v1").replace(/\/$/,"");
-  r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:prompt}]})});
+  r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:(images&&images.length)?[{type:"text",text:prompt}].concat(images.map(im=>({type:"image_url",image_url:{url:"data:"+im.mime+";base64,"+im.base64}}))):prompt}]})});
   j=await r.json();
   if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
   lastAiRaw=j.choices[0].message.content;
   return esc(lastAiRaw).replace(/\n/g,"<br>");
 }
+let pendingPics=[];
+function pickPic(){document.getElementById("picInput").click();}
+function renderPicPreview(){
+  const box=document.getElementById("picPreview");
+  box.innerHTML=pendingPics.map((im,i)=>'<div class="pic-item"><img src="'+im.dataUrl+'"><button onclick="removePic('+i+')" title="Bad dao">×</button><span>'+esc(im.name)+'</span></div>').join("");
+  box.classList.toggle("show",pendingPics.length>0);
+}
+function removePic(i){pendingPics.splice(i,1);renderPicPreview();}
+function loadPicFile(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const max=1280;let w=img.naturalWidth,h=img.naturalHeight;
+        const scale=Math.min(1,max/Math.max(w,h));
+        w=Math.max(1,Math.round(w*scale));h=Math.max(1,Math.round(h*scale));
+        const c=document.createElement("canvas");c.width=w;c.height=h;
+        c.getContext("2d").drawImage(img,0,0,w,h);
+        const dataUrl=c.toDataURL("image/jpeg",0.85);
+        URL.revokeObjectURL(url);
+        resolve({name:file.name||"pic.jpg",mime:"image/jpeg",base64:dataUrl.split(",")[1],dataUrl:dataUrl});
+      }catch(e){URL.revokeObjectURL(url);reject(e);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("pic load hoy nai"));};
+    img.src=url;
+  });
+}
+document.getElementById("picInput").addEventListener("change",async e=>{
+  const files=Array.from(e.target.files||[]).filter(f=>f.type.startsWith("image/")).slice(0,4-pendingPics.length);
+  e.target.value="";
+  for(const f of files){
+    try{pendingPics.push(await loadPicFile(f));}
+    catch(err){toast("Pic load hoy nai");}
+  }
+  if(pendingPics.length>4)pendingPics=pendingPics.slice(0,4);
+  renderPicPreview();
+  if(files.length){toast("📷 Pic ready — likhe SEND koro");document.getElementById("chatIn").focus();}
+});
 async function sendChat(text){
   const inp=document.getElementById("chatIn");
-  const val=(text||inp.value).trim();
-  if(!val)return;
+  let val=(text||inp.value).trim();
+  const pics=pendingPics.slice();
+  if(!val&&!pics.length)return;
+  if(!val)val="Ei pic ta dekhe emon style-e UI/UX design kore complete code banaw. Layout, colour, button, panel sob pic-er moto rakho.";
   inp.value="";
-  addMsg("YOU",esc(val),"user-msg");
+  pendingPics=[];renderPicPreview();
+  addMsg("YOU",esc(val)+pics.map(im=>'<img class="chat-pic" src="'+im.dataUrl+'">').join(""),"user-msg");
   const t=addMsg("KNOX STAR",'<span class="typing"><i></i><i></i><i></i></span>',"ai-msg");
   lastAiRaw="";
-  try{ t.innerHTML='<div class="who">KNOX STAR</div>'+await callAI(val);
+  try{ t.innerHTML='<div class="who">KNOX STAR</div>'+await callAI(val,pics);
     if(ghWantsAuto(val)) await ghAutoRepo(val,lastAiRaw);
   }
   catch(e){ t.innerHTML='<div class="who">KNOX STAR</div><span style="color:var(--red)">Error: '+esc(e.message)+'</span><br>Settings-e provider/model/key check koro.'; }
@@ -1079,7 +1132,7 @@ document.getElementById("codeView").addEventListener("input",()=>{
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-star --start");
-termLine('<span class="ok">✓ KNOX STAR v1.4 — system online</span>');
+termLine('<span class="ok">✓ KNOX STAR v1.5 — system online</span>');
 termLine('<span class="dim">GitHub: Settings-e token bosale app banate bollei auto repo + code push + APK build hobe</span>');
 termLine('<span class="dim">Type a prompt in AI chat, or press ▶ RUN</span>');
 addMsg("KNOX STAR",
