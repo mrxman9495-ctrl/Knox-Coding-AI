@@ -348,6 +348,8 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
       <div class="panel-head"><span>AI ASSISTANT</span><b id="aiModel">Gemini</b></div>
       <div class="chat" id="chat"></div>
       <div class="chips">
+        <span class="chip" onclick="episodePrompt()">🎬 15 min series episode</span>
+        <span class="chip" onclick="nextPartPrompt()">⏭ Next part</span>
         <span class="chip" onclick="quick(this)">Bug fix koro</span>
         <span class="chip" onclick="quick(this)">UI banaw</span>
         <span class="chip" onclick="quick(this)">APK build koro</span>
@@ -382,7 +384,7 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
     <span>⎇ <b id="footBranch">main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.9</b> · key + GitHub token stay on this phone</span>
+    <span><b>v1.10</b> · key + GitHub token stay on this phone</span>
   </footer>
 </div>
 
@@ -390,12 +392,12 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
 <div class="modal" id="animModal">
   <div class="modal-card" style="width:min(920px,96vw);max-width:96vw">
     <h2>🎞 ANIMATION PLAYER</h2>
-    <p>AI-er banano animation / 3D scene ekhane play hobe. Record dile WebM video export hobe.</p>
+    <p>AI-er banano animation / 3D scene ekhane play hobe. Record dile WebM video export hobe. 15 min episode hole part part (3 min kore) record korle phone-e halka hobe.</p>
     <iframe id="animFrame" style="width:100%;height:52vh;background:#000;border:1px solid var(--border);border-radius:10px"></iframe>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
       <select id="recDur" style="background:#000;color:var(--green);border:1px solid var(--border);border-radius:8px;padding:7px">
         <option value="5">5 sec</option><option value="30">30 sec</option><option value="60">1 min</option>
-        <option value="360">6 min</option><option value="420">7 min</option>
+        <option value="180">3 min (1 part)</option><option value="360">6 min</option><option value="420">7 min</option><option value="900">15 min (full episode)</option>
       </select>
       <button class="btn solid" id="recBtn" onclick="recordWebm()">⏺ RECORD WEBM</button>
       <button class="btn" id="recStopBtn" onclick="stopRecord()" style="display:none">⏹ STOP</button>
@@ -989,6 +991,26 @@ window.onVoiceError=function(m){
 function longAnimPrompt(){
   sendChat("6-7 minute lomba animation video scene banaw: ekta single index.html file dao HTML canvas-e. Total duration 360-420 second-er scene timeline rakho: scenes array-te prottek scene-er start/end time (second), title, background, characters/shapes, dialogue/text, camera movement likha thakbe. Time onujayi scene auto bodlabe, scene transition (fade/slide) thakbe, niche timeline progress bar + play/pause + seek (time-e click kore jump) + current time/total time dekhabe. Canvas full screen, requestAnimationFrame. Record/export button rakho: canvas.captureStream + MediaRecorder diye puro 6-7 min WebM record kore download link dibe, record-er somoy elapsed time dekhabe. Complete working code dao file path soho: ```html index.html");
 }
+/* 15-min series episode: 5 parts x 3 min, 15 scenes x 60s */
+function epState(){try{return JSON.parse(localStorage.getItem("knox_episode")||"{}");}catch(e){return{};}}
+function epSave(st){try{localStorage.setItem("knox_episode",JSON.stringify(st));}catch(e){}}
+function episodePrompt(){
+  const st=epState();const ep=(st.ep||0)+1;
+  epSave({ep:ep,part:1});
+  sendChat("15 minute series episode animation banaw — Episode "+ep+". Puro episode ekbare code-e dio na, part part kore banabe: mot 5 part, prottek part 3 minute (180 second), prottek part-e 3 scene, prottek scene 60 second. Mot 15 scene.\n"+
+  "Age ei order-e dao: (1) EPISODE PLAN: title, story bible (main character der naam, look, dress colour, voice/dialogue style — sob part-e ekdom same thakbe), 15 scene-er list (scene number, time 0:00-1:00 evabe, jayga, ki hobe, dialogue line). (2) Tarpor shudhu PART 1 (Scene 1-3, 0:00-3:00) er complete working code: single index.html, HTML canvas full screen, scenes array-te prottek scene-er start/end second, background, character, dialogue subtitle niche, camera movement, scene transition fade/slide. Timeline progress bar + play/pause + seek + current time/total 3:00 dekhabe. Record/export button: canvas.captureStream + MediaRecorder diye 3 min WebM record + download link, elapsed time dekhabe.\n"+
+  "Code seshe likho: Part 1 sesh. Next part chaile \u23ed Next part chap dao. Complete code file path soho dao: ```html index.html");
+}
+function nextPartPrompt(){
+  const st=epState();const ep=st.ep||1;let part=(st.part||1)+1;
+  if(part>5){addMsg("KNOX STAR","Episode "+ep+" er 5 part-i sesh 🖤 Notun episode chaile 🎬 15 min series episode chap dao.","ai-msg");return;}
+  epSave({ep:ep,part:part});
+  const sc=(part-1)*3+1, t0=(part-1)*3;
+  sendChat("Episode "+ep+" er PART "+part+" banaw (Scene "+sc+"-"+(sc+2)+", time "+t0+":00-"+(t0+3)+":00). Age part-er story bible, character look/dress colour, dialogue style ekdom same rakho, golpo ager scene theke continue hobe, recap na. "+
+  "Shudhu ei part-er complete working code dao: single index.html, HTML canvas full screen, 3 scene prottekta 60 second, scenes array start/end, background, character, dialogue subtitle, camera movement, transition. Timeline progress + play/pause + seek + time/total 3:00. Record/export WebM button (captureStream + MediaRecorder). "+
+  (part===5?"Eta sesh part — seshe episode ending + 'THE END' + next episode teaser scene rakho. ":"Code seshe likho: Part "+part+" sesh, Next part chap dao. ")+
+  "Complete code file path soho: ```html index.html");
+}
 function animPrompt(){
   sendChat("Animation video scene banaw: ekta single index.html file dao jekhane HTML canvas-e sundor animation cholbe (characters/shapes, movement, background, text scene por por). requestAnimationFrame use koro, canvas full screen, animation loop hobe. Sathe record/export button rakho: canvas.captureStream + MediaRecorder diye WebM video record kore download link dibe. Complete working code dao file path soho: ```html index.html");
 }
@@ -1515,7 +1537,7 @@ document.getElementById("codeView").addEventListener("input",()=>{
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-star --start");
-termLine('<span class="ok">✓ KNOX STAR v1.9 — system online</span>');
+termLine('<span class="ok">✓ KNOX STAR v1.10 — system online</span>');
 termLine('<span class="dim">GitHub: Settings-e token bosale app banate bollei auto repo + code push + APK build hobe</span>');
 termLine('<span class="dim">PC mode: niche terminal-e command likho — <b>help</b> / <b>ai calculator app banaw</b> / <b>run</b> / <b>build</b></span>');
 addMsg("KNOX STAR",
@@ -1538,7 +1560,7 @@ function pcCommand(raw){
   promptLine(cmd);
   const low=cmd.toLowerCase();
   if(low==="help"){
-    termLine('<span class="ok">Commands:</span> ai &lt;prompt&gt; · run · build · clear · github · settings · pic · video · file · mic · animation · 3d · ls · open &lt;file&gt;');
+    termLine('<span class="ok">Commands:</span> ai &lt;prompt&gt; · run · build · clear · github · settings · pic · video · file · mic · animation · episode · next part · 3d · ls · open &lt;file&gt;');
     termLine('<span class="dim">Example: ai calculator app banaw  →  AI code + auto repo + APK build</span>');
   }
   else if(low==="run")runCode();
@@ -1551,6 +1573,8 @@ function pcCommand(raw){
   else if(low==="file")pickFile();
   else if(low==="mic")startVoice();
   else if(low==="animation")animPrompt();
+  else if(low==="episode"||low==="series")episodePrompt();
+  else if(low==="next part"||low==="next")nextPartPrompt();
   else if(low==="3d")threePrompt();
   else if(low==="ls")termLine(Object.keys(FILES).map(esc).join(" &nbsp; "));
   else if(low.startsWith("open ")){const f=cmd.slice(5).trim();if(FILES[f])openFile(f);else termLine('<span class="err">file nai: '+esc(f)+'</span>');}
