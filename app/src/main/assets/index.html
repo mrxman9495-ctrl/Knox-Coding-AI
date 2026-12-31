@@ -270,6 +270,9 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
         <span class="chip" onclick="quick(this)">Code explain koro</span>
         <span class="chip" onclick="pickPic()">📷 Pic diye UI banaw</span>
         <span class="chip" onclick="pickVideo()">🎬 Video diye UI banaw</span>
+        <span class="chip" onclick="animPrompt()">🎞 Animation video banaw</span>
+        <span class="chip" onclick="threePrompt()">🧊 3D scene banaw</span>
+        <span class="chip" onclick="playAnimation()">▶ Animation play / export</span>
       </div>
       <div class="pic-preview" id="picPreview"></div>
       <div class="chat-input">
@@ -292,6 +295,22 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
     <span style="margin-left:auto" id="clock"></span>
     <span><b>v1.6</b> · key + GitHub token stay on this phone</span>
   </footer>
+</div>
+
+<!-- ANIMATION PLAYER -->
+<div class="modal" id="animModal">
+  <div class="modal-card" style="width:min(920px,96vw);max-width:96vw">
+    <h2>🎞 ANIMATION PLAYER</h2>
+    <p>AI-er banano animation / 3D scene ekhane play hobe. Record dile WebM video export hobe.</p>
+    <iframe id="animFrame" style="width:100%;height:52vh;background:#000;border:1px solid var(--border);border-radius:10px"></iframe>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn solid" onclick="recordWebm()">⏺ RECORD 5s WEBM</button>
+      <span id="animStatus" style="font-size:11px;color:var(--muted)"></span>
+      <a id="animDownload" style="display:none;color:var(--green);font-size:12px" download="knox-animation.webm">⬇ WebM download</a>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="closeAnimation()">CLOSE</button>
+    </div>
+  </div>
 </div>
 
 <!-- SETTINGS -->
@@ -871,6 +890,67 @@ window.onVoiceError=function(m){
   voiceOn=false;const b=document.getElementById("micBtn");if(b)b.textContent="🎤 MIC";
   toast("🎤 "+m);
 };
+
+/* ============ ANIMATION / 3D ============ */
+function animPrompt(){
+  sendChat("Animation video scene banaw: ekta single index.html file dao jekhane HTML canvas-e sundor animation cholbe (characters/shapes, movement, background, text scene por por). requestAnimationFrame use koro, canvas full screen, animation loop hobe. Sathe record/export button rakho: canvas.captureStream + MediaRecorder diye WebM video record kore download link dibe. Complete working code dao file path soho: ```html index.html");
+}
+function threePrompt(){
+  sendChat("3D animation scene banaw: ekta single index.html file dao Three.js diye (CDN https://unpkg.com/three@0.160.0/build/three.min.js). Scene-e 3D objects, lights, shadows, ground, camera animation/orbit control (mouse/touch drag), animation loop rakho. Canvas record/export WebM button-o rakho (captureStream + MediaRecorder). Complete working code dao file path soho: ```html index.html");
+}
+const DEMO_ANIM='<!DOCTYPE html><html><body style="margin:0;background:#020604;overflow:hidden"><canvas id="c"></canvas><script>'
++'var c=document.getElementById("c"),x=c.getContext("2d");c.width=960;c.height=540;var t=0,ps=[];'
++'for(var i=0;i<140;i++)ps.push({x:Math.random()*960,y:Math.random()*540,s:Math.random()*3+1,v:Math.random()*2+0.5});'
++'function draw(){t+=0.016;x.fillStyle="#020604";x.fillRect(0,0,960,540);'
++'ps.forEach(function(p){p.y+=p.v;if(p.y>540)p.y=0;x.fillStyle="#00ff88";x.beginPath();x.arc(p.x,p.y,p.s,0,7);x.fill();});'
++'var cx=480+Math.sin(t)*160,cy=250+Math.cos(t*1.4)*70;'
++'x.save();x.translate(cx,cy);x.rotate(t);x.fillStyle="#00e5ff";x.beginPath();'
++'for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,r=i%2?34:80;x[i?"lineTo":"moveTo"](r*Math.cos(a),r*Math.sin(a));}'
++'x.closePath();x.fill();x.restore();'
++'x.fillStyle="#00ff88";x.font="bold 54px monospace";x.textAlign="center";x.fillText("KNOX STAR",480,470);'
++'requestAnimationFrame(draw);}draw();<\/script></body></html>';
+function findAnimationHtml(){
+  const raw=lastAiRaw||"";
+  const m=raw.match(/```(?:html)?[^\n]*\n([\s\S]*?)```/i);
+  if(m&&/<(canvas|html|script)/i.test(m[1]))return m[1];
+  syncEditor();
+  const cur=FILES[currentFile]&&FILES[currentFile].code;
+  if(cur&&/<canvas|three/i.test(cur)&&currentFile.endsWith(".html"))return cur;
+  const idx=FILES["index.html"]&&FILES["index.html"].code;
+  if(idx&&/<canvas|three/i.test(idx))return idx;
+  return DEMO_ANIM;
+}
+function playAnimation(){
+  const f=document.getElementById("animFrame");
+  f.srcdoc=findAnimationHtml();
+  document.getElementById("animDownload").style.display="none";
+  document.getElementById("animStatus").textContent="Play hocche — record korte chaile RECORD chap dao";
+  document.getElementById("animModal").classList.add("open");
+}
+function closeAnimation(){
+  document.getElementById("animModal").classList.remove("open");
+  document.getElementById("animFrame").srcdoc="";
+}
+function recordWebm(){
+  const st=document.getElementById("animStatus");
+  let canvas=null;
+  try{canvas=document.getElementById("animFrame").contentDocument.querySelector("canvas");}catch(e){}
+  if(!canvas){st.textContent="Canvas paoa jay nai — age animation play koro";return;}
+  if(!canvas.captureStream||typeof MediaRecorder==="undefined"){st.textContent="Ei phone-e WebM record support nai";return;}
+  const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
+  if(!mime){st.textContent="WebM format support nai";return;}
+  const chunks=[];const rec=new MediaRecorder(canvas.captureStream(30),{mimeType:mime,videoBitsPerSecond:5000000});
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{
+    const blob=new Blob(chunks,{type:"video/webm"});
+    const a=document.getElementById("animDownload");
+    a.href=URL.createObjectURL(blob);a.style.display="inline";
+    st.textContent="✓ Record sesh ("+fmtSize(blob.size)+") — download chap dao";
+    toast("🎞 WebM ready");
+  };
+  rec.start(200);st.textContent="🔴 Record hocche... 5 second";
+  setTimeout(()=>{try{rec.stop();}catch(e){}},5000);
+}
 async function sendChat(text){
   const inp=document.getElementById("chatIn");
   let val=(text||inp.value).trim();
