@@ -384,7 +384,7 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
     <span>⎇ <b id="footBranch">main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.10</b> · key + GitHub token stay on this phone</span>
+    <span><b>v1.11</b> · key + GitHub token stay on this phone</span>
   </footer>
 </div>
 
@@ -420,11 +420,30 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
         <option value="gemini">Gemini</option><option value="openai">OpenAI-compatible</option><option value="demo">Demo (no key)</option>
       </select>
     </div>
+    <div class="field"><label>PRESET MODEL (tap kore select koro)</label>
+      <select id="modelPreset" onchange="applyPreset(this.value)">
+        <option value="">— preset select koro —</option>
+        <optgroup label="Gemini (Google)">
+          <option value="gemini|gemini-3.5-flash-lite|">Gemini 3.5 Flash-Lite (free, fast)</option>
+          <option value="gemini|gemini-3.5-flash|">Gemini 3.5 Flash</option>
+          <option value="gemini|gemini-3.5-pro|">Gemini 3.5 Pro (heavy)</option>
+        </optgroup>
+        <optgroup label="OpenAI-compatible">
+          <option value="openai|gpt-4o-mini|https://api.openai.com/v1">OpenAI GPT-4o mini</option>
+          <option value="openai|gpt-4o|https://api.openai.com/v1">OpenAI GPT-4o</option>
+          <option value="openai|deepseek-chat|https://api.deepseek.com/v1">DeepSeek Chat</option>
+          <option value="openai|llama-3.3-70b-versatile|https://api.groq.com/openai/v1">Groq Llama 3.3 70B</option>
+          <option value="openai|openai/gpt-4o-mini|https://openrouter.ai/api/v1">OpenRouter GPT-4o mini</option>
+        </optgroup>
+      </select>
+    </div>
     <div class="field"><label>MODEL NAME</label>
       <input id="modelName" type="text" value="gemini-3.5-flash-lite" placeholder="gemini-3.5-flash-lite" autocomplete="off" autocapitalize="none" spellcheck="false">
     </div>
-    <div class="field"><label>API KEY</label>
-      <input id="apiKey" type="password" placeholder="Ekhaney API key bosao" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div class="field"><label>API KEYS — nijer key gula (limit sesh hole auto porer key)</label>
+      <div id="keyList"></div>
+      <button class="btn" type="button" onclick="addKeyRow('')" style="margin-top:8px">+ ADD KEY</button>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:6px">Shudhu nijer banano key bosao. Ekta key limit (429/quota) hole app nije porer key diye abar try korbe. Key shudhu ei phone-e thake.</div>
     </div>
     <div class="field"><label>BASE URL (OpenAI-compatible hole)</label>
       <input id="baseUrl" type="text" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -738,28 +757,84 @@ function getModel(){
   }
   return m;
 }
+
+function getKeys(){
+  let ks=[];try{ks=JSON.parse(localStorage.getItem("knox_keys")||"[]");}catch(e){}
+  if(!Array.isArray(ks))ks=[];
+  ks=ks.map(k=>String(k).trim()).filter(Boolean);
+  const legacy=(localStorage.getItem("knox_key")||"").trim();
+  if(legacy&&!ks.includes(legacy))ks.unshift(legacy);
+  return ks;
+}
+function isLimitError(status,msg){
+  return status===429||status===403&&/quota|rate|limit|exhaust/i.test(msg||"")||/quota|rate.?limit|resource_exhausted|too many requests|limit exceeded/i.test(msg||"");
+}
+function applyPreset(v){
+  if(!v)return;const parts=v.split("|");
+  document.getElementById("modelSet").value=parts[0];
+  document.getElementById("modelName").value=parts[1];
+  if(parts[2])document.getElementById("baseUrl").value=parts[2];
+  toast("✓ Model: "+parts[1]);
+}
+function addKeyRow(val){
+  const box=document.getElementById("keyList");if(!box)return;
+  const row=document.createElement("div");
+  row.style.cssText="display:flex;gap:6px;margin-bottom:6px;align-items:center";
+  row.innerHTML='<span style="font-size:10px;color:var(--muted);min-width:38px"></span><input type="password" class="apiKeyRow" placeholder="Nijer API key bosao" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:0"><button class="btn" type="button" title="Bad dao" style="padding:7px 10px">×</button>';
+  row.querySelector("input").value=val||"";
+  row.querySelector("button").onclick=()=>{row.remove();renumberKeys();};
+  box.appendChild(row);renumberKeys();
+}
+function renumberKeys(){
+  document.querySelectorAll("#keyList > div").forEach((r,i)=>{r.querySelector("span").textContent="KEY "+(i+1);});
+}
+function renderKeyRows(){
+  const box=document.getElementById("keyList");if(!box)return;box.innerHTML="";
+  const ks=getKeys();
+  if(ks.length)ks.forEach(k=>addKeyRow(k));else addKeyRow("");
+}
 let lastAiRaw="";
 async function callAI(prompt,images){
   const provider=localStorage.getItem("knox_provider")||"gemini";
-  const key=localStorage.getItem("knox_key")||"";
+  const keys=getKeys();
   const model=getModel();
-  if(provider==="demo"||!key) return aiReply(prompt)+(images&&images.length?"<br>📷 Pic/video frame paisi — dekhe UI banate Gemini API key lagbe, Settings-e bosao.":"")+"<br><span style='color:var(--amber)'>Real AI chaile Settings-e nijer API key bosao.</span>";
+  if(provider==="demo"||!keys.length) return aiReply(prompt)+(images&&images.length?"<br>📷 Pic/video frame paisi — dekhe UI banate Gemini API key lagbe, Settings-e bosao.":"")+"<br><span style='color:var(--amber)'>Real AI chaile Settings-e nijer API key bosao.</span>";
   syncEditor();
   const sys="You are KNOX STAR, Easin's personal coding assistant. Reply in simple Bangla mixed with English code terms. Give complete working code when asked. When asked to make an app, output every file as a fenced code block with its file path in the fence info like ```html index.html or ```java app/src/main/java/com/knox/app/MainActivity.java . Current file: "+currentFile+"\n"+(FILES[currentFile]?FILES[currentFile].code.slice(0,4000):"")+(images&&images.length?" The user attached image(s) as a UI/UX reference. Some images may be frames extracted in order from a video the user sent — read them as a sequence: note layout, spacing, colours, fonts, buttons, panels, icons, and also animation/motion, screen changes and transitions between frames, then recreate that motion in code (CSS/JS animation). Look at the images carefully. Then design and code a UI in that style (original code and assets, do not copy logos or trademarked artwork). Explain briefly in Bangla what you saw, then give complete working code files as fenced code blocks with file paths.":"");
-  let r,j;
-  if(provider==="gemini"){
-    r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}].concat((images||[]).map(im=>({inlineData:{mimeType:im.mime,data:im.base64}})))}]})});
-    j=await r.json();
-    if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-    lastAiRaw=j.candidates[0].content.parts.map(x=>x.text||"").join("");
-    return esc(lastAiRaw).replace(/\n/g,"<br>");
+  let startIdx=parseInt(localStorage.getItem("knox_key_idx")||"0",10)||0;
+  if(startIdx>=keys.length)startIdx=0;
+  let lastErr=null;
+  for(let n=0;n<keys.length;n++){
+    const idx=(startIdx+n)%keys.length;const key=keys[idx];
+    try{
+      let r,j;
+      if(provider==="gemini"){
+        r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts:[{text:prompt}].concat((images||[]).map(im=>({inlineData:{mimeType:im.mime,data:im.base64}})))}]})});
+        j=await r.json();
+        if(!r.ok){const em=(j.error&&j.error.message)||("HTTP "+r.status);const err=new Error(em);err.status=r.status;throw err;}
+        lastAiRaw=j.candidates[0].content.parts.map(x=>x.text||"").join("");
+        return esc(lastAiRaw).replace(/\n/g,"<br>");
+      }
+      const base=(localStorage.getItem("knox_base")||"https://api.openai.com/v1").replace(/\/$/,"");
+      r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:(images&&images.length)?[{type:"text",text:prompt}].concat(images.map(im=>({type:"image_url",image_url:{url:"data:"+im.mime+";base64,"+im.base64}}))):prompt}]})});
+      j=await r.json();
+      if(!r.ok){const em=(j.error&&j.error.message)||("HTTP "+r.status);const err=new Error(em);err.status=r.status;throw err;}
+      lastAiRaw=j.choices[0].message.content;
+      return esc(lastAiRaw).replace(/\n/g,"<br>");
+    }catch(e){
+      lastErr=e;
+      if(isLimitError(e.status,e.message)&&n<keys.length-1){
+        const next=(idx+1)%keys.length;
+        localStorage.setItem("knox_key_idx",String(next));
+        try{termLine('<span class="warn">Key '+(idx+1)+' limit sesh — Key '+(next+1)+' diye abar try kortesi</span>');}catch(_){}
+        toast("Key "+(idx+1)+" limit — Key "+(next+1)+" use hocche");
+        continue;
+      }
+      if(isLimitError(e.status,e.message)&&keys.length>1)throw new Error("Sob key ("+keys.length+"ta) limit sesh. Kichukhon pore try koro ba Settings-e notun nijer key add koro. ("+e.message+")");
+      throw e;
+    }
   }
-  const base=(localStorage.getItem("knox_base")||"https://api.openai.com/v1").replace(/\/$/,"");
-  r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"system",content:sys},{role:"user",content:(images&&images.length)?[{type:"text",text:prompt}].concat(images.map(im=>({type:"image_url",image_url:{url:"data:"+im.mime+";base64,"+im.base64}}))):prompt}]})});
-  j=await r.json();
-  if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-  lastAiRaw=j.choices[0].message.content;
-  return esc(lastAiRaw).replace(/\n/g,"<br>");
+  throw lastErr||new Error("AI call fail");
 }
 let pendingPics=[];
 function pickPic(){document.getElementById("picInput").click();}
@@ -1111,7 +1186,7 @@ function openSettings(){
   document.getElementById("modelSet").value=localStorage.getItem("knox_provider")||"gemini";
   document.getElementById("modelName").value=getModel();
   document.getElementById("baseUrl").value=localStorage.getItem("knox_base")||"https://api.openai.com/v1";
-  document.getElementById("apiKey").value=localStorage.getItem("knox_key")||"";
+  renderKeyRows();
   const gc=ghCfg();
   document.getElementById("ghToken").value=gc.token;
   document.getElementById("ghOwner").value=gc.owner;
@@ -1119,7 +1194,7 @@ function openSettings(){
   document.getElementById("ghBranch").value=gc.branch;
   document.getElementById("ghAuto").value=localStorage.getItem("knox_gh_auto")||"on";
   document.getElementById("settingsModal").classList.add("open");
-  setTimeout(()=>{const k=document.getElementById("apiKey");if(k)k.focus();},250);
+  setTimeout(()=>{const k=document.querySelector(".apiKeyRow");if(k)k.focus();},250);
 }
 function closeSettings(){document.getElementById("settingsModal").classList.remove("open");}
 function saveSettings(){
@@ -1129,7 +1204,11 @@ function saveSettings(){
   if(!_mn||_mn==="gemini-2.5-flash"||_mn==="models/gemini-2.5-flash")_mn="gemini-3.5-flash-lite";
   localStorage.setItem("knox_model",_mn);
   localStorage.setItem("knox_base",document.getElementById("baseUrl").value.trim());
-  localStorage.setItem("knox_key",document.getElementById("apiKey").value.trim());
+  const _keys=[...document.querySelectorAll(".apiKeyRow")].map(i=>i.value.trim()).filter(Boolean);
+  const _uniq=[...new Set(_keys)];
+  localStorage.setItem("knox_keys",JSON.stringify(_uniq));
+  localStorage.setItem("knox_key",_uniq[0]||"");
+  localStorage.setItem("knox_key_idx","0");
   localStorage.setItem("knox_gh_token",document.getElementById("ghToken").value.trim());
   localStorage.setItem("knox_gh_owner",document.getElementById("ghOwner").value.trim());
   localStorage.setItem("knox_gh_repo",document.getElementById("ghRepo").value.trim());
@@ -1537,7 +1616,7 @@ document.getElementById("codeView").addEventListener("input",()=>{
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-star --start");
-termLine('<span class="ok">✓ KNOX STAR v1.10 — system online</span>');
+termLine('<span class="ok">✓ KNOX STAR v1.11 — system online</span>');
 termLine('<span class="dim">GitHub: Settings-e token bosale app banate bollei auto repo + code push + APK build hobe</span>');
 termLine('<span class="dim">PC mode: niche terminal-e command likho — <b>help</b> / <b>ai calculator app banaw</b> / <b>run</b> / <b>build</b></span>');
 addMsg("KNOX STAR",
