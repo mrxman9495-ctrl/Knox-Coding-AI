@@ -15,7 +15,10 @@ public class MainActivity extends Activity{
     if(fileCallback!=null)fileCallback.onReceiveValue(null);
     fileCallback=callback;
     Intent intent=params.createIntent();
-    intent.setType("image/*");
+    String[] accept=params.getAcceptTypes();
+    String type="*/*";
+    if(accept!=null)for(String a:accept){if(a!=null&&a.contains("video"))type="video/*";else if(a!=null&&a.contains("image")&&type.equals("*/*"))type="image/*";}
+    intent.setType(type);
     intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
     try{startActivityForResult(intent,FILE_REQ);}
     catch(Exception e){fileCallback=null;return false;}
