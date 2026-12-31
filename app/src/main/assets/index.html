@@ -201,6 +201,59 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
   .ai{border-left:none;min-height:480px}
   .logo h1{font-size:15px}
 }
+
+/* ===== v1.7 PC DESKTOP / IDE ===== */
+body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transparent 60%),radial-gradient(800px 500px at 90% 100%,rgba(0,255,136,.14),transparent 60%),linear-gradient(160deg,#03130d,#010604 70%)}
+.app{height:calc(100dvh - 14px);margin:7px;border:1px solid #1d5c3a;border-radius:14px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.75),0 0 0 1px rgba(0,255,136,.12),0 0 34px rgba(0,255,136,.18);background:rgba(2,10,6,.96)}
+.topbar{padding:7px 12px;gap:10px;background:linear-gradient(180deg,#0a2417,#05160d)}
+.win-dots{display:flex;gap:7px;align-items:center}
+.win-dots i{width:12px;height:12px;border-radius:50%;display:block;box-shadow:inset 0 -2px 3px rgba(0,0,0,.45)}
+.win-dots .r{background:#ff5f57}.win-dots .y{background:#febc2e}.win-dots .g{background:#28c840}
+.menubar{display:flex;gap:2px;align-items:center}
+.menubar button{background:none;border:none;color:#b9e8cf;font-family:inherit;font-size:11.5px;padding:5px 9px;border-radius:6px;cursor:pointer}
+.menubar button:hover{background:rgba(0,255,136,.14);color:#fff}
+.logo-mark{width:34px;height:34px;font-size:13px;border-radius:8px}
+.logo h1{font-size:15px}.logo small{font-size:8px}
+.main{grid-template-columns:52px 228px minmax(0,1fr) 338px}
+.main.no-explorer{grid-template-columns:52px 0 minmax(0,1fr) 338px}
+.main.no-ai{grid-template-columns:52px 228px minmax(0,1fr) 0}
+.main.no-explorer.no-ai{grid-template-columns:52px 0 minmax(0,1fr) 0}
+.main.no-explorer .explorer-panel,.main.no-ai .ai{display:none}
+.activity{background:#031009;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px;z-index:3}
+.activity button{width:38px;height:38px;border-radius:10px;border:1px solid transparent;background:none;color:#7fc79e;font-size:17px;cursor:pointer;position:relative}
+.activity button:hover,.activity button.on{background:rgba(0,255,136,.13);color:#fff;border-color:var(--line)}
+.activity button.on:before{content:"";position:absolute;left:-7px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--green);box-shadow:var(--glow)}
+.activity .sp{flex:1}
+.panel-head{background:linear-gradient(180deg,#071a10,#04100a);padding:8px 12px}
+.editor-col{box-shadow:inset 0 0 0 1px rgba(0,255,136,.05)}
+.tabs{background:#020d07;padding-top:5px;padding-left:6px;gap:4px}
+.tab{border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:#04120a;padding:8px 14px}
+.tab.active{background:#072015}
+.terminal{height:196px;background:#010805}
+.terminal.big{height:46%}
+.term-cmd{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid #0b2a1a;background:#021008}
+.term-cmd span{color:var(--green);font-weight:700;font-size:12px;white-space:nowrap}
+.term-cmd input{flex:1;min-width:0;background:none;border:none;box-shadow:none!important;padding:4px 2px;font-size:12.5px;color:#fff}
+.term-cmd input::placeholder{color:#3f7a5c}
+.statusbar{padding:5px 10px;gap:12px;background:linear-gradient(90deg,#052b19,#03130b)}
+.start-btn{background:rgba(0,255,136,.16);border:1px solid var(--green2);color:#fff;border-radius:8px;padding:4px 12px;font-family:inherit;font-weight:800;cursor:pointer}
+.task-btn{background:rgba(255,255,255,.05);border:1px solid var(--line);color:#b9e8cf;border-radius:7px;padding:4px 10px;font-family:inherit;font-size:11px;cursor:pointer}
+.task-btn:hover{color:#fff;border-color:var(--green2)}
+.modal-card{border-radius:14px}
+@media(max-width:980px){
+ .app{height:auto;min-height:calc(100dvh - 14px)}
+ .main,.main.no-explorer,.main.no-ai,.main.no-explorer.no-ai{grid-template-columns:46px minmax(0,1fr)}
+ .explorer-panel{grid-column:2}.editor-col{grid-column:2}.ai{grid-column:2}
+ .activity{grid-row:1/span 3}
+ .menubar{display:none}
+}
+
+.chat-input{flex-wrap:wrap}
+.chat-input .btn{padding:7px 9px;font-size:11px}
+#chatIn{flex:1 1 180px;order:5}
+.chat-input .btn.solid{order:6}
+.tree{overflow-x:hidden}
+.tree .file,.tree .folder{overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -210,10 +263,16 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
 <div class="app">
   <!-- TOP -->
   <header class="topbar">
+    <div class="win-dots"><i class="r"></i><i class="y"></i><i class="g"></i></div>
     <div class="logo">
-      <div class="logo-mark">&lt;/&gt;</div>
-      <div><h1>KNOX STAR</h1><small>PERSONAL CODING ASSISTANT</small></div>
+      <div class="logo-mark" title="Logo placeholder — tomar logo pore bosbe">K★</div>
+      <div><h1>KNOX STAR</h1><small>PC IDE · PERSONAL CODING ASSISTANT</small></div>
     </div>
+    <nav class="menubar">
+      <button onclick="openGithub()">File</button><button onclick="document.getElementById('codeView').focus()">Edit</button>
+      <button onclick="togglePanel('explorer')">View</button><button onclick="focusTerm()">Terminal</button>
+      <button onclick="focusAi()">AI</button><button onclick="openSettings()">Settings</button>
+    </nav>
     <div class="status"><span class="dot"></span> SYSTEM ONLINE</div>
     <div class="top-actions">
       <select id="modelTop" aria-label="Model">
@@ -225,9 +284,19 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
     </div>
   </header>
 
-  <div class="main">
+  <div class="main" id="mainGrid">
+    <nav class="activity">
+      <button id="actExplorer" class="on" title="Explorer" onclick="togglePanel('explorer')">🗂</button>
+      <button title="Editor" onclick="document.getElementById('codeView').focus()">⌨</button>
+      <button title="Terminal" onclick="focusTerm()">⌘</button>
+      <button title="GitHub" onclick="openGithub()">⎇</button>
+      <button id="actAi" class="on" title="AI Assistant" onclick="togglePanel('ai')">★</button>
+      <button title="Animation" onclick="playAnimation()">🎞</button>
+      <span class="sp"></span>
+      <button title="Settings" onclick="openSettings()">⚙</button>
+    </nav>
     <!-- FILE TREE -->
-    <aside class="panel">
+    <aside class="panel explorer-panel">
       <div class="panel-head"><span>EXPLORER</span><b id="explorerMode">WORKSPACE</b></div>
       <div class="tree" id="tree"></div>
       <div class="sysbox">
@@ -250,12 +319,13 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
       </div>
       <div class="terminal">
         <div class="term-head">
-          <b>TERMINAL</b><span>OUTPUT</span><span>PROBLEMS <span style="color:var(--green)">0</span></span>
+          <b>TERMINAL — PC</b><button class="btn" style="padding:3px 9px;font-size:10px" onclick="document.querySelector('.terminal').classList.toggle('big')">⛶</button><span>OUTPUT</span><span>PROBLEMS <span style="color:var(--green)">0</span></span>
           <span class="sp"></span>
           <button class="btn" style="padding:4px 10px;font-size:10px" onclick="clearTerm()">CLEAR</button>
           <button class="btn amber" style="padding:4px 10px;font-size:10px" onclick="buildApk()">BUILD APK</button>
         </div>
         <div class="term-body" id="term"></div>
+        <div class="term-cmd"><span>knox@star:~$</span><input id="termIn" type="text" placeholder="command likho: help · ai calculator app banaw · run · build" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
       </div>
     </section>
 
@@ -291,10 +361,14 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
   </div>
 
   <footer class="statusbar">
+    <button class="start-btn" onclick="focusAi()">K★ START</button>
+    <button class="task-btn" onclick="togglePanel('explorer')">🗂 Explorer</button>
+    <button class="task-btn" onclick="focusTerm()">⌘ Terminal</button>
+    <button class="task-btn" onclick="togglePanel('ai')">★ AI</button>
     <span>⎇ <b id="footBranch">main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.6</b> · key + GitHub token stay on this phone</span>
+    <span><b>v1.7</b> · key + GitHub token stay on this phone</span>
   </footer>
 </div>
 
@@ -878,7 +952,7 @@ document.getElementById("fileInput").addEventListener("change",async e=>{
 let voiceOn=false;
 function startVoice(){
   if(window.KnoxNative&&KnoxNative.startVoice){KnoxNative.startVoice();}
-  else toast("Mic ei version-e nai — v1.6 install koro");
+  else toast("Mic ei version-e nai");
 }
 window.onVoiceListening=function(){
   voiceOn=true;const b=document.getElementById("micBtn");if(b)b.textContent="🔴 SHUNCHI";
@@ -1427,14 +1501,52 @@ document.getElementById("codeView").addEventListener("input",()=>{
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-star --start");
-termLine('<span class="ok">✓ KNOX STAR v1.6 — system online</span>');
+termLine('<span class="ok">✓ KNOX STAR v1.7 — system online</span>');
 termLine('<span class="dim">GitHub: Settings-e token bosale app banate bollei auto repo + code push + APK build hobe</span>');
-termLine('<span class="dim">Type a prompt in AI chat, or press ▶ RUN</span>');
+termLine('<span class="dim">PC mode: niche terminal-e command likho — <b>help</b> / <b>ai calculator app banaw</b> / <b>run</b> / <b>build</b></span>');
 addMsg("KNOX STAR",
   "Hello Easin 🖤 Ami <b>KNOX STAR</b> — tomar personal coding assistant.<br>"+
-  "Left-e file tree, majhe code editor, niche terminal, ar ekhane ami.<br>"+
+  "PC IDE mode 🖥 Left-e explorer, majhe editor + terminal, dane ami.<br>Terminal-e <code>ai calculator app banaw</code> likhlei ami banabo.<br>"+
   "Bolo ki banaba — <code>UI banaw</code>, <code>bug fix</code>, ba <code>APK build</code>.",
   "ai-msg");
+
+/* ============ v1.7 PC DESKTOP ============ */
+function togglePanel(which){
+  const m=document.getElementById("mainGrid");
+  m.classList.toggle(which==="ai"?"no-ai":"no-explorer");
+  const b=document.getElementById(which==="ai"?"actAi":"actExplorer");
+  if(b)b.classList.toggle("on");
+}
+function focusTerm(){const t=document.getElementById("termIn");if(t)t.focus();}
+function focusAi(){const m=document.getElementById("mainGrid");m.classList.remove("no-ai");const c=document.getElementById("chatIn");if(c)c.focus();}
+function pcCommand(raw){
+  const cmd=(raw||"").trim();if(!cmd)return;
+  promptLine(cmd);
+  const low=cmd.toLowerCase();
+  if(low==="help"){
+    termLine('<span class="ok">Commands:</span> ai &lt;prompt&gt; · run · build · clear · github · settings · pic · video · file · mic · animation · 3d · ls · open &lt;file&gt;');
+    termLine('<span class="dim">Example: ai calculator app banaw  →  AI code + auto repo + APK build</span>');
+  }
+  else if(low==="run")runCode();
+  else if(low==="build"||low==="build apk")buildApk();
+  else if(low==="clear")clearTerm();
+  else if(low==="github")openGithub();
+  else if(low==="settings")openSettings();
+  else if(low==="pic")pickPic();
+  else if(low==="video")pickVideo();
+  else if(low==="file")pickFile();
+  else if(low==="mic")startVoice();
+  else if(low==="animation")animPrompt();
+  else if(low==="3d")threePrompt();
+  else if(low==="ls")termLine(Object.keys(FILES).map(esc).join(" &nbsp; "));
+  else if(low.startsWith("open ")){const f=cmd.slice(5).trim();if(FILES[f])openFile(f);else termLine('<span class="err">file nai: '+esc(f)+'</span>');}
+  else if(low.startsWith("ai "))sendChat(cmd.slice(3).trim());
+  else if(low.startsWith("ask "))sendChat(cmd.slice(4).trim());
+  else sendChat(cmd);
+}
+document.getElementById("termIn").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){const v=e.target.value;e.target.value="";pcCommand(v);}
+});
 </script>
 </body>
 </html>
