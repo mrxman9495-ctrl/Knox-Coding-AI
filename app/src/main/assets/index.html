@@ -277,6 +277,9 @@ pre.code:focus{box-shadow:inset 0 0 0 1px rgba(0,255,136,.35)}
         <input type="file" id="videoInput" accept="video/*" style="display:none">
         <button class="btn" title="Pic pathao" onclick="pickPic()">📷 PIC</button>
         <button class="btn" title="Video pathao" onclick="pickVideo()">🎬 VIDEO</button>
+        <input type="file" id="fileInput" accept="*/*" multiple style="display:none">
+        <button class="btn" title="File pathao (zip/apk/code)" onclick="pickFile()">📁 FILE</button>
+        <button class="btn" id="micBtn" title="Mic diye bolo" onclick="startVoice()">🎤 MIC</button>
         <input id="chatIn" type="text" placeholder="> Ask AI to code... (Bangla / English)" autocomplete="off">
         <button class="btn solid" onclick="sendChat()">SEND</button>
       </div>
@@ -645,11 +648,14 @@ async function callAI(prompt,images){
 }
 let pendingPics=[];
 function pickPic(){document.getElementById("picInput").click();}
+let pendingFiles=[];
 function renderPicPreview(){
   const box=document.getElementById("picPreview");
-  box.innerHTML=pendingPics.map((im,i)=>'<div class="pic-item"><img src="'+im.dataUrl+'"><button onclick="removePic('+i+')" title="Bad dao">×</button><span>'+esc(im.name)+'</span></div>').join("");
-  box.classList.toggle("show",pendingPics.length>0);
+  box.innerHTML=pendingPics.map((im,i)=>'<div class="pic-item"><img src="'+im.dataUrl+'"><button onclick="removePic('+i+')" title="Bad dao">×</button><span>'+esc(im.name)+'</span></div>').join("")
+    +pendingFiles.map((f,i)=>'<div class="pic-item"><div style="font-size:26px;text-align:center;padding:8px 0">📁</div><button onclick="removeFile('+i+')" title="Bad dao">×</button><span>'+esc(f.name)+'</span></div>').join("");
+  box.classList.toggle("show",pendingPics.length>0||pendingFiles.length>0);
 }
+function removeFile(i){pendingFiles.splice(i,1);renderPicPreview();}
 function removePic(i){pendingPics.splice(i,1);renderPicPreview();}
 function loadPicFile(file){
   return new Promise((resolve,reject)=>{
@@ -743,18 +749,142 @@ document.getElementById("videoInput").addEventListener("change",async e=>{
     document.getElementById("chatIn").focus();
   }catch(err){toast(err.message||"Video pora jay nai");}
 });
+
+/* ============ FILE UPLOAD (zip/apk/text) ============ */
+function pickFile(){document.getElementById("fileInput").click();}
+const TEXT_EXT=/\.(txt|md|json|js|ts|html|htm|css|java|kt|kts|py|xml|gradle|properties|csv|yml|yaml|sh|c|cpp|h|php|rb|go|rs|swift|log|ini|cfg|toml)$/i;
+function fmtSize(n){return n>1048576?(n/1048576).toFixed(1)+" MB":n>1024?Math.round(n/1024)+" KB":n+" B";}
+async function inflateRaw(bytes){
+  if(typeof DecompressionStream==="undefined")return null;
+  try{
+    const ds=new DecompressionStream("deflate-raw");
+    const stream=new Blob([bytes]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }catch(e){return null;}
+}
+function zipEntries(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+  if(eocd<0)throw new Error("zip pora jay nai");
+  const count=dv.getUint16(eocd+10,true);let off=dv.getUint32(eocd+16,true);const out=[];
+  for(let n=0;n<count&&off+46<=buf.byteLength;n++){
+    if(dv.getUint32(off,true)!==0x02014b50)break;
+    const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),usize=dv.getUint32(off+24,true);
+    const nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true);
+    const lho=dv.getUint32(off+42,true);
+    const name=new TextDecoder().decode(u8.slice(off+46,off+46+nlen));
+    out.push({name:name,method:method,csize:csize,usize:usize,lho:lho});
+    off+=46+nlen+elen+clen;
+  }
+  return out;
+}
+async function zipEntryData(buf,en){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  if(dv.getUint32(en.lho,true)!==0x04034b50)return null;
+  const nlen=dv.getUint16(en.lho+26,true),elen=dv.getUint16(en.lho+28,true);
+  const start=en.lho+30+nlen+elen;
+  const comp=u8.slice(start,start+en.csize);
+  if(en.method===0)return comp;
+  if(en.method===8)return await inflateRaw(comp);
+  return null;
+}
+function manifestStrings(bytes){
+  let txt="";
+  try{txt+=new TextDecoder("utf-16le").decode(bytes);}catch(e){}
+  try{txt+="\n"+new TextDecoder("latin1").decode(bytes);}catch(e){}
+  const perms=Array.from(new Set(txt.match(/android\.permission\.[A-Z_]+/g)||[]));
+  const pkgs=Array.from(new Set(txt.match(/\b[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}\b/g)||[])).filter(x=>!x.startsWith("android.")&&!x.startsWith("androidx.")).slice(0,5);
+  return {perms:perms,pkgs:pkgs};
+}
+async function summarizeFile(file){
+  const head="FILE: "+file.name+" ("+fmtSize(file.size)+")";
+  if(TEXT_EXT.test(file.name)||file.type.startsWith("text/")){
+    const t=await file.text();
+    return head+"\n--- content"+(t.length>12000?" (first 12000 chars)":"")+" ---\n"+t.slice(0,12000);
+  }
+  const isApk=/\.apk$/i.test(file.name),isZip=/\.(zip|jar|aar|xapk|apks)$/i.test(file.name);
+  if(isApk||isZip){
+    const buf=await file.arrayBuffer();
+    const entries=zipEntries(buf);
+    let out=head+"\n"+(isApk?"APK":"ZIP")+" contents ("+entries.length+" files, manifest/info only — no decompile):\n"
+      +entries.slice(0,200).map(e=>"- "+e.name+" ("+fmtSize(e.usize)+")").join("\n")
+      +(entries.length>200?"\n... aro "+(entries.length-200)+"ta file":"");
+    if(isApk){
+      const dex=entries.filter(e=>/classes\d*\.dex$/.test(e.name));
+      const libs=entries.filter(e=>e.name.startsWith("lib/")&&e.name.endsWith(".so"));
+      out+="\nDEX files: "+dex.length+" | Native libs: "+libs.length+(libs.length?" ("+libs.slice(0,10).map(e=>e.name).join(", ")+")":"");
+      const man=entries.find(e=>e.name==="AndroidManifest.xml");
+      if(man){
+        const data=await zipEntryData(buf,man);
+        if(data){const ms=manifestStrings(data);
+          out+="\nManifest package guess: "+(ms.pkgs.join(", ")||"paoa jay nai");
+          out+="\nPermissions ("+ms.perms.length+"): "+(ms.perms.join(", ")||"paoa jay nai");
+        }
+      }
+    }else{
+      let budget=15000;
+      for(const en of entries){
+        if(budget<=0)break;
+        if(TEXT_EXT.test(en.name)&&en.usize>0&&en.usize<200000&&!en.name.endsWith("/")){
+          const data=await zipEntryData(buf,en);
+          if(data){const t=new TextDecoder().decode(data).slice(0,Math.min(6000,budget));budget-=t.length;
+            out+="\n--- "+en.name+" ---\n"+t;}
+        }
+      }
+    }
+    return out;
+  }
+  return head+"\n(Binary file — name/size sudhu pathano hoise, content pora hoy nai.)";
+}
+document.getElementById("fileInput").addEventListener("change",async e=>{
+  const files=Array.from(e.target.files||[]).slice(0,5);
+  e.target.value="";
+  for(const f of files){
+    if(f.size>100*1024*1024){toast(f.name+" onek boro");continue;}
+    toast("📁 "+f.name+" porchi...");
+    try{pendingFiles.push({name:f.name,summary:await summarizeFile(f)});}
+    catch(err){pendingFiles.push({name:f.name,summary:"FILE: "+f.name+" ("+fmtSize(f.size)+") — pora jay nai: "+err.message});}
+  }
+  renderPicPreview();
+  if(files.length){toast("📁 File ready — likhe SEND koro");document.getElementById("chatIn").focus();}
+});
+
+/* ============ MIC VOICE INPUT ============ */
+let voiceOn=false;
+function startVoice(){
+  if(window.KnoxNative&&KnoxNative.startVoice){KnoxNative.startVoice();}
+  else toast("Mic ei version-e nai — v1.6 install koro");
+}
+window.onVoiceListening=function(){
+  voiceOn=true;const b=document.getElementById("micBtn");if(b)b.textContent="🔴 SHUNCHI";
+  toast("🎤 Bolo... Bangla/English");
+};
+window.onVoicePartial=function(t){
+  document.getElementById("chatIn").value=t;
+};
+window.onVoiceResult=function(t){
+  voiceOn=false;const b=document.getElementById("micBtn");if(b)b.textContent="🎤 MIC";
+  const inp=document.getElementById("chatIn");inp.value=t;
+  if(t&&t.trim())sendChat();
+};
+window.onVoiceError=function(m){
+  voiceOn=false;const b=document.getElementById("micBtn");if(b)b.textContent="🎤 MIC";
+  toast("🎤 "+m);
+};
 async function sendChat(text){
   const inp=document.getElementById("chatIn");
   let val=(text||inp.value).trim();
   const pics=pendingPics.slice();
-  if(!val&&!pics.length)return;
+  const filesCtx=pendingFiles.slice();
+  if(!val&&!pics.length&&!filesCtx.length)return;
   if(!val)val=pics.some(im=>im.isVideoFrame)?"Ei video frame gula por por dekhe emon style-e UI/UX design kore complete code banaw. Layout, colour, button, panel ar animation/motion video-r moto rakho.":"Ei pic ta dekhe emon style-e UI/UX design kore complete code banaw. Layout, colour, button, panel sob pic-er moto rakho.";
   inp.value="";
-  pendingPics=[];renderPicPreview();
-  addMsg("YOU",esc(val)+pics.map(im=>'<img class="chat-pic" src="'+im.dataUrl+'">').join(""),"user-msg");
+  pendingPics=[];pendingFiles=[];renderPicPreview();
+  addMsg("YOU",esc(val)+pics.map(im=>'<img class="chat-pic" src="'+im.dataUrl+'">').join("")+filesCtx.map(f=>'<div>📁 '+esc(f.name)+'</div>').join(""),"user-msg");
   const t=addMsg("KNOX STAR",'<span class="typing"><i></i><i></i><i></i></span>',"ai-msg");
   lastAiRaw="";
-  try{ t.innerHTML='<div class="who">KNOX STAR</div>'+await callAI(val,pics);
+  const fullPrompt=filesCtx.length?val+"\n\n[User attached file(s). Summary/content below — use it to answer, fix or rebuild. For APK only manifest/info is given, no decompiled code.]\n"+filesCtx.map(f=>f.summary).join("\n\n").slice(0,30000):val;
+  try{ t.innerHTML='<div class="who">KNOX STAR</div>'+await callAI(fullPrompt,pics);
     if(ghWantsAuto(val)) await ghAutoRepo(val,lastAiRaw);
   }
   catch(e){ t.innerHTML='<div class="who">KNOX STAR</div><span style="color:var(--red)">Error: '+esc(e.message)+'</span><br>Settings-e provider/model/key check koro.'; }
