@@ -84,7 +84,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--green);box-shadow:var
 .tag.js{background:rgba(255,235,59,.15);color:#ffee58}
 .sysbox{border-top:1px solid var(--line);padding:12px 14px;font-size:11px;color:var(--muted)}
 .meter{height:5px;background:#0a2417;border-radius:3px;margin:5px 0 10px;overflow:hidden}
-.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--green2),var(--green));box-shadow:var(--glow);transition:width 1s}
+.meter i{display:block;height:100%;width:100%;transform:scaleX(.3);background:linear-gradient(90deg,var(--green2),var(--green));box-shadow:var(--glow);transition:width 1s}
 .sysbox .row{display:flex;justify-content:space-between}
 
 /* editor */
@@ -268,6 +268,25 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
 .chat-input{flex:none;padding:7px 8px;gap:5px}
 .chat-input .btn{padding:6px 7px;font-size:10px}
 #chatIn{flex:1 1 110px;padding:7px 8px}
+
+/* ===== v1.12 speed fix ===== */
+:root{--glow:0 0 8px rgba(0,255,136,.28)}
+body{background:#020a06}
+.scan,.vignette{display:none}
+#matrix{opacity:.07}
+.app{box-shadow:0 10px 30px rgba(0,0,0,.65)}
+.panel,.editor-col{background:#04100a}
+.logo-mark{animation:none}
+.logo h1{text-shadow:none}
+.dot,.cursor,.typing i{animation-duration:2s}
+.btn,.chip,.tab,.tree .file{transition:none}
+.btn:hover,.chip:hover{box-shadow:none}
+.meter i{transition:none;box-shadow:none;transform-origin:left}
+.chat,.term-body,.tree,.code-wrap{contain:layout paint;overscroll-behavior:contain}
+.msg{content-visibility:auto;contain-intrinsic-size:auto 60px}
+.modal-card{box-shadow:0 0 24px rgba(0,255,136,.25);animation:none}
+.toast{transition:opacity .15s}
+.chat{scroll-behavior:auto}
 </style>
 </head>
 <body>
@@ -279,7 +298,7 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
   <header class="topbar">
     <div class="win-dots"><i class="r"></i><i class="y"></i><i class="g"></i></div>
     <div class="logo">
-      <div class="logo-mark" title="KNOX STAR"><img src="logo.png" alt="KNOX STAR" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></div>
+      <div class="logo-mark" title="KNOX STAR"><img src="logo.png" alt="KNOX STAR" decoding="async" fetchpriority="low" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></div>
       <div><h1>KNOX STAR</h1><small>PC IDE · PERSONAL CODING ASSISTANT</small></div>
     </div>
     <nav class="menubar">
@@ -315,9 +334,9 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
       <div class="tree" id="tree"></div>
       <div class="sysbox">
         <div class="row"><span>CPU</span><span id="cpuVal">23%</span></div>
-        <div class="meter"><i id="cpuBar" style="width:23%"></i></div>
+        <div class="meter"><i id="cpuBar" style="transform:scaleX(.23)"></i></div>
         <div class="row"><span>RAM</span><span id="ramVal">41%</span></div>
-        <div class="meter"><i id="ramBar" style="width:41%"></i></div>
+        <div class="meter"><i id="ramBar" style="transform:scaleX(.41)"></i></div>
         <div class="row"><span>REPO</span><span id="sbRepo" style="color:var(--cyan)">not connected</span></div>
         <div class="row"><span>BRANCH</span><span id="sbBranch" style="color:var(--cyan)">main</span></div>
       </div>
@@ -384,7 +403,7 @@ body{background:radial-gradient(900px 500px at 20% 0%,rgba(0,229,255,.16),transp
     <span>⎇ <b id="footBranch">main</b></span><span>✓ <b>0 errors</b></span>
     <span id="sbFile">MainActivity.java</span><span>UTF-8</span>
     <span style="margin-left:auto" id="clock"></span>
-    <span><b>v1.11</b> · key + GitHub token stay on this phone</span>
+    <span><b>v1.12</b> · key + GitHub token stay on this phone</span>
   </footer>
 </div>
 
@@ -707,7 +726,9 @@ function openFile(name){
 const termEl=document.getElementById("term");
 function termLine(html){
   const d=document.createElement("div");d.innerHTML=html;
-  termEl.appendChild(d);termEl.scrollTop=termEl.scrollHeight;
+  termEl.appendChild(d);
+  while(termEl.children.length>120)termEl.removeChild(termEl.firstChild);
+  if(!termEl._scrollQueued){termEl._scrollQueued=true;requestAnimationFrame(()=>{termEl._scrollQueued=false;termEl.scrollTop=termEl.scrollHeight;});}
 }
 function promptLine(cmd){
   termLine('<span class="prompt-line"><span>knox@star:~$</span> '+esc(cmd)+'</span>');
@@ -737,7 +758,9 @@ function addMsg(who,text,cls){
   const d=document.createElement("div");
   d.className="msg "+cls;
   d.innerHTML='<div class="who">'+who+'</div>'+text;
-  chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;requestAnimationFrame(()=>{chatEl.scrollTop=chatEl.scrollHeight;});setTimeout(()=>{chatEl.scrollTop=chatEl.scrollHeight;},80);
+  chatEl.appendChild(d);
+  while(chatEl.children.length>80)chatEl.removeChild(chatEl.firstChild);
+  if(!chatEl._scrollQueued){chatEl._scrollQueued=true;requestAnimationFrame(()=>{chatEl._scrollQueued=false;chatEl.scrollTop=chatEl.scrollHeight;});}
   return d;
 }
 function aiReply(prompt){
@@ -1239,38 +1262,45 @@ function toast(msg){
 
 /* ============ CLOCK + METERS ============ */
 function tickClock(){
+  if(document.hidden)return;
   const d=new Date();
   document.getElementById("clock").textContent=
-    d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 }
-setInterval(tickClock,1000);tickClock();
+setInterval(tickClock,15000);tickClock();
 setInterval(()=>{
+  if(document.hidden)return;
   const cpu=18+Math.floor(Math.random()*38), ram=36+Math.floor(Math.random()*22);
   document.getElementById("cpuVal").textContent=cpu+"%";
-  document.getElementById("cpuBar").style.width=cpu+"%";
+  document.getElementById("cpuBar").style.transform="scaleX("+(cpu/100)+")";
   document.getElementById("ramVal").textContent=ram+"%";
-  document.getElementById("ramBar").style.width=ram+"%";
-},2200);
+  document.getElementById("ramBar").style.transform="scaleX("+(ram/100)+")";
+},5000);
 
 /* ============ MATRIX RAIN ============ */
-const cv=document.getElementById("matrix"),ctx=cv.getContext("2d");
-let cols,drops;
+const cv=document.getElementById("matrix"),ctx=cv.getContext("2d",{alpha:false});
+let cols,drops,matrixTimer=null;
 function sizeMatrix(){
-  cv.width=innerWidth;cv.height=innerHeight;
-  cols=Math.floor(cv.width/16);
-  drops=Array.from({length:cols},()=>Math.random()*40);
+  cv.width=Math.ceil(innerWidth/2);cv.height=Math.ceil(innerHeight/2);
+  cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px";
+  cols=Math.floor(cv.width/22);
+  drops=Array.from({length:cols},()=>Math.random()*30);
+  ctx.fillStyle="#020604";ctx.fillRect(0,0,cv.width,cv.height);
 }
-sizeMatrix();addEventListener("resize",sizeMatrix);
-const glyphs="01<>/{}[]#$KNOXSTAR";
-setInterval(()=>{
-  ctx.fillStyle="rgba(2,6,4,.12)";ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.fillStyle="#00ff88";ctx.font="14px monospace";
+function drawMatrix(){
+  if(document.hidden||document.querySelector(".modal.open"))return;
+  ctx.fillStyle="rgba(2,6,4,.16)";ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#00ff88";ctx.font="11px monospace";
   for(let i=0;i<cols;i++){
-    ctx.fillText(glyphs[Math.floor(Math.random()*glyphs.length)],i*16,drops[i]*16);
-    if(drops[i]*16>cv.height&&Math.random()>.976)drops[i]=0;
+    ctx.fillText(glyphs[(Math.random()*glyphs.length)|0],i*22,drops[i]*14);
+    if(drops[i]*14>cv.height&&Math.random()>.976)drops[i]=0;
     drops[i]++;
   }
-},66);
+}
+sizeMatrix();
+let _rsz;addEventListener("resize",()=>{clearTimeout(_rsz);_rsz=setTimeout(sizeMatrix,250);});
+const glyphs="01<>/{}[]#$KNOXSTAR";
+matrixTimer=setInterval(drawMatrix,125);
 
 
 /* ============ GITHUB REPO SYSTEM ============ */
@@ -1607,16 +1637,21 @@ async function ghAutoRepo(prompt,raw){
     termLine('<span class="err">'+esc(e.message)+'</span>');
   }finally{ghBusy=false;}
 }
+let _editTimer=null,_lastLineCount=0;
 document.getElementById("codeView").addEventListener("input",()=>{
-  syncEditor();
-  const code=FILES[currentFile].code;
-  document.getElementById("lineNums").innerHTML=code.split("\n").map((_,i)=>i+1).join("<br>");
+  clearTimeout(_editTimer);
+  _editTimer=setTimeout(()=>{
+    syncEditor();
+    const n=FILES[currentFile].code.split("\n").length;
+    if(n!==_lastLineCount){_lastLineCount=n;
+      document.getElementById("lineNums").innerHTML=Array.from({length:n},(_,i)=>i+1).join("<br>");}
+  },180);
 });
 
 /* ============ BOOT ============ */
 renderAll();
 promptLine("knox-star --start");
-termLine('<span class="ok">✓ KNOX STAR v1.11 — system online</span>');
+termLine('<span class="ok">✓ KNOX STAR v1.12 — system online</span>');
 termLine('<span class="dim">GitHub: Settings-e token bosale app banate bollei auto repo + code push + APK build hobe</span>');
 termLine('<span class="dim">PC mode: niche terminal-e command likho — <b>help</b> / <b>ai calculator app banaw</b> / <b>run</b> / <b>build</b></span>');
 addMsg("KNOX STAR",

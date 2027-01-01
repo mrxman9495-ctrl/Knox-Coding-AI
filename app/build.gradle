@@ -1,5 +1,5 @@
 plugins{id 'com.android.application'}
 android{namespace 'com.knox.codeai';compileSdk 34
- defaultConfig{applicationId 'com.knox.codeai';minSdk 26;targetSdk 34;versionCode 12;versionName '1.11'}
+ defaultConfig{applicationId 'com.knox.codeai';minSdk 26;targetSdk 34;versionCode 13;versionName '1.12'}
  buildTypes{release{minifyEnabled false}}
  compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}
